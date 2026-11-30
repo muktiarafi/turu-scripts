@@ -89,6 +89,11 @@ jobs:
 
       - run: node tools/check-library-options.mjs
 
+      # core-api.md (turu://docs/core for an AI agent through Turu's MCP server) is generated
+      # from the Core libraries: it must be committed fresh.
+      - name: core-api.md is fresh
+        run: node tools/build-core-docs.mjs --check
+
   index:
     name: Index
     needs: [typecheck, format, library-options]

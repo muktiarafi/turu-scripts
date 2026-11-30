@@ -292,11 +292,26 @@ export class CoreAdvanced {
     }
 
     /**
+     * Farms the reputation of `faction` (as the game names it: "Glacera", "Blade of Awe") to
+     * `rank` with CoreFarms' `<Faction>REP`. Unlike {@link getItemReq}'s farming, it throws for a
+     * faction CoreFarms has no farm for, so a script asked for one fails instead of ending quietly.
+     * Some reputations need a quest unlocked first (Glacera's needs quest 5601): their farm logs
+     * why it stopped.
+     * @param faction The faction's name (spaces and case don't matter).
+     * @param rank The rank to reach (1 to 10).
+     */
+    farmRep(faction: string, rank: number): void {
+        if (!Number.isInteger(rank) || rank < 1 || rank > 10)
+            throw new Error(`A reputation rank is 1 to 10, not ${rank}.`);
+        if (!this.runRep(faction, rank)) throw new Error(`CoreFarms has no farm for the ${faction} reputation.`);
+    }
+
+    /**
      * Farms the reputation of `faction` to `rank` with CoreFarms' `<Faction>REP` (C# `runRep`).
      * The reps that take more than the rank are listed; any other is looked up by name, as C#
-     * does with reflection.
+     * does with reflection. Answers whether there was a farm for it (C# logs and returns).
      */
-    private runRep(faction: string, rank: number): void {
+    private runRep(faction: string, rank: number): boolean {
         const name = faction.replace(/ /g, "");
 
         switch (name.toLowerCase()) {
@@ -359,11 +374,12 @@ export class CoreAdvanced {
                 const farm = method ? (Farm as unknown as Record<string, unknown>)[method] : undefined;
                 if (typeof farm !== "function") {
                     Core.logger(`Failed to find ${name}REP in CoreFarms. It isn't ported to Turu yet.`);
-                    return;
+                    return false;
                 }
                 (farm as (rank: number) => void).call(Farm, rank);
             }
         }
+        return true;
     }
 
     //#region Merge
