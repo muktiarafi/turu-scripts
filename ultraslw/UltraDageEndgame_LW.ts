@@ -750,8 +750,9 @@ export class UltraDageEndgame_LW {
 
         if (this.isTaunter()) {
             preset = LoneWolf.chaosAvenger(false);
-            // Flux is the taunt loop's, never the rotation's.
-            preset.skills = [3, 4, 1];
+            // Flux (2) is the taunt loop's, never the rotation's. Chaos Bulwark (3) is never cast:
+            // its heal over time sets off Dage's Decay on the Chaos Avenger.
+            preset.skills = [4, 1];
             preset.helmEnhancement = HelmSpecial.Anima;
             preset.tonic = "Might Tonic";
             preset.combatPotion = null;
