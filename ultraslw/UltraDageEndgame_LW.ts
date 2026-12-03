@@ -207,7 +207,9 @@ export class UltraDageEndgame_LW {
                 this.startSkillEngine(preset);
                 Core.jump(UltraDageEndgame_LW.bossCell, UltraDageEndgame_LW.bossPad);
 
-                const result = this.isTaunter() ? this.fightTaunter(fightAttempt) : this.fightDamageDealer(fightAttempt);
+                const result = this.isTaunter()
+                    ? this.fightTaunter(fightAttempt)
+                    : this.fightDamageDealer(fightAttempt);
                 if (result === FightResult.Defeated) {
                     Core.jump(UltraDageEndgame_LW.safeCell, UltraDageEndgame_LW.safePad);
                     Core.logger(`${UltraDageEndgame_LW.logPrefix} ${this.playerAlias} confirmed Ultra Dage defeated.`);
@@ -553,9 +555,7 @@ export class UltraDageEndgame_LW {
                 }
             }
 
-            bot.sleep(
-                this.isDecayCaster() ? UltraDageEndgame_LW.tauntPollDelay : UltraDageEndgame_LW.fightPollDelay,
-            );
+            bot.sleep(this.isDecayCaster() ? UltraDageEndgame_LW.tauntPollDelay : UltraDageEndgame_LW.fightPollDelay);
         }
 
         return FightResult.Stopped;
