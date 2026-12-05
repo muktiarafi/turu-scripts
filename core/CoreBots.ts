@@ -1816,19 +1816,31 @@ export class CoreBots {
                     return false;
                 }
             } else {
-                // AC costing check. C# asks with a Yes/No message box; Turu has none, so it
-                // answers "No" (never spends AC without the user's say).
+                // AC costing check. With nobody to answer (command line, HTTP API, relogin) the
+                // box answers "No", so AC is never spent without the user's say.
                 const totalAcCost = buyCount * item.cost;
-                this.logger(
-                    `The bot is about to buy "${item.name}" ${buyCount} times, which costs ${totalAcCost} AC. ` +
-                        "Turu can't ask for confirmation, so the purchase is skipped.",
-                    "CanBuy",
-                );
-                this.logger(
-                    `Cannot buy ${item.name} from ${shopId} because you didn't allow the bot to buy the item`,
-                    "CanBuy",
-                );
-                return false;
+                if (
+                    bot.showMessageBox(
+                        `The bot is about to buy "${item.name}" ${buyCount} times, which costs ${totalAcCost} AC, do you accept this?`,
+                        "Warning: Costs AC!",
+                        true,
+                    ) !== true
+                ) {
+                    this.logger(
+                        `Cannot buy ${item.name} from ${shopId} because you didn't allow the bot to buy the item`,
+                        "CanBuy",
+                    );
+                    return false;
+                }
+                const coins = bot.flash.get<number>("world.myAvatar.objData.intCoins") ?? 0;
+                if (coins < totalAcCost) {
+                    // C#: logs coins - cost, a negative number.
+                    this.logger(
+                        `Cannot buy ${item.name} from ${shopId} because you are missing ${totalAcCost - coins} ACs`,
+                        "CanBuy",
+                    );
+                    return false;
+                }
             }
         }
         return true;
