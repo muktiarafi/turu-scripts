@@ -75,12 +75,11 @@ export class ConZombieSlayer {
                 Core.jump("a2", "left");
             }
 
-            // The quest asks for 100 Cosplay Zombies and nothing hands the badge out until it is
-            // turned in: the C# attacks forever once the 100 are in. Turn in, then take it again.
+            // The quest asks for 100 Cosplay Zombies and its turn-in gives the badge: the C# attacks
+            // forever once the 100 are in. The turn-in is the end: the achievement can still read
+            // as missing for a moment after it, which would take the quest again.
             if (bot.quests.canComplete(3144)) {
-                Core.ensureComplete(3144);
-                if (Core.hasAchievement(74)) break;
-                Core.ensureAccept(3144);
+                if (Core.ensureComplete(3144)) break;
                 continue;
             }
 
