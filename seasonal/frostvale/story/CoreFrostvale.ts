@@ -233,7 +233,14 @@ export class CoreFrostvale {
         Story.mapItemQuest(2526, "frostdeep", 1587, undefined, { autoCompleteQuest: false });
 
         // Heart of Ice
-        Story.killQuest(2527, "frostdeep", ["Polar Elemental", "Polar Golem"]);
+        // Item by item: Glacier Core drops from Polar Elemental, Frozen Snowball from Polar Golem
+        // (a monster list is paired by the quest's item order, which put the snowball on the elemental).
+        if (!Story.questProgression(2527)) {
+            Core.ensureAccept(2527);
+            Core.huntMonster("frostdeep", "Polar Elemental", "Glacier Core", 4, { isTemp: true });
+            Core.huntMonster("frostdeep", "Polar Golem", "Frozen Snowball", 5, { isTemp: true });
+            Core.ensureComplete(2527);
+        }
 
         // Absolute Zero Success
         Story.killQuest(2528, "frostdeep", ["Polar Golem", "Temple Prowler", "Polar Elemental"]);
