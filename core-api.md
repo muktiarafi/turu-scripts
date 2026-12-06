@@ -97,6 +97,7 @@ import { Core } from "../core/CoreBots";  // the one instance: never `new CoreBo
 - `Core.hasAchievement(id: number, ia = "ia0"): boolean`: Checks if a specific achievement is obtained.
 - `Core.setAchievement(id: number, ia = "ia0"): void`
 - `Core.hasWebBadge(badge: string | number): boolean`: Whether your character page lists the web badge, by ID or exact name.
+- `Core.refreshBadges(): Badge[]`: Reads the character page's badges again now, retrying with a pause when the site refuses.
 - `Core.isUpholder(): boolean`: Checks whether the player is an Upholder (has an "Upholder" badge).
 - `Core.questRequirements(...questIDs: number[]): string[]`: The requirement names of the quests (C# `QuestRequirements<string>`); see `questRequirementIds` for their IDs (`QuestRequirements<int>`).
 - `Core.questRequirementIds(...questIDs: number[]): number[]`: The requirement IDs of the quests (C# `QuestRequirements<int>`).
@@ -141,7 +142,7 @@ Properties:
 - `Core.inventoryBagFreeSlots: number`
 - `Core.hasSpace: boolean`
 - `Core.goldMaxed: boolean`: Whether you have the gold cap, 100M (C# `GoldMaxed`).
-- `Core.badges: Badge[]`: Your character page's badges (`bot.player.webBadges`; each read is a web request).
+- `Core.badges: Badge[]`: Your character page's badges (`bot.player.webBadges`, a web request).
 
 ## CoreFarms (core/CoreFarms.ts)
 
