@@ -14,7 +14,7 @@ const Story = new CoreStory();
 
 export class ConZombieSlayer {
     badge(): void {
-        if (Core.hasAchievement(74)) {
+        if (Core.hasWebBadge(this.badgeName)) {
             Core.logger(`Already have the ${this.badgeName} badge`);
             return;
         }
@@ -67,7 +67,9 @@ export class ConZombieSlayer {
 
         //Badge Quest - Cosplay Zombies On Parade 3144
         Core.ensureAccept(3144);
-        while (!bot.shouldExit && !Core.hasAchievement(74)) {
+        // Turu: the badge is read from the character page (each read is a web request), so only
+        // before the quest; the loop ends on the turn-in.
+        while (!bot.shouldExit) {
             if (bot.map.name !== "battlecon") {
                 Core.join("battlecon");
             }
