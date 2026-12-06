@@ -5166,10 +5166,47 @@ export class CoreBots {
         return this.badges.some((b) => (typeof badge === "number" ? b.id === badge : b.name === badge));
     }
 
-    /** Your character page's badges (`bot.player.webBadges`; each read is a web request). */
+    /**
+     * Your character page's badges (`bot.player.webBadges`, a web request). Kept for a minute
+     * (per character): AllBadges asks for the list dozens of times in a row, and the site answers
+     * 429 (too many requests). Use [`refreshBadges`](CoreBots.refreshBadges) after something that
+     * may have earned one.
+     */
     get badges(): Badge[] {
-        return bot.player.webBadges;
+        const who = bot.player.username;
+        const cached = this.badgeCache;
+        if (cached && cached.who === who && Date.now() - cached.at < CoreBots.badgeCacheMs) return cached.list;
+        return this.refreshBadges();
     }
+
+    /** Reads the character page's badges again now, retrying with a pause when the site refuses. */
+    refreshBadges(): Badge[] {
+        // Turu: TODO move this cache and retry into the engine (`web_badges`, bot/src/api/player.rs)
+        // so every script and the control API share it; then drop this one (docs/STATUS.md, Known gaps).
+        const who = bot.player.username;
+        let lastError: unknown;
+        for (let attempt = 0; attempt < 4; attempt++) {
+            if (attempt > 0) bot.sleep(2000 * 2 ** (attempt - 1));
+            try {
+                const list = bot.player.webBadges;
+                this.badgeCache = { who, at: Date.now(), list };
+                return list;
+            } catch (e) {
+                lastError = e;
+                this.debugLogger(`Couldn't read the character page's badges (try ${attempt + 1} of 4): ${e}`);
+            }
+        }
+        // An old list is better than stopping the script on a refused read: the badges you had are
+        // still yours.
+        if (this.badgeCache && this.badgeCache.who === who) {
+            this.logger("Couldn't read the character page's badges: using the last list.", "Badges");
+            return this.badgeCache.list;
+        }
+        throw lastError;
+    }
+
+    private badgeCache: { who: string; at: number; list: Badge[] } | null = null;
+    private static readonly badgeCacheMs = 60_000;
 
     /** Checks whether the player is an Upholder (has an "Upholder" badge). */
     isUpholder(): boolean {
