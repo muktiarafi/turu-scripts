@@ -214,12 +214,16 @@ export class CoreStory {
         const itemToMonster = new Map<string, string>();
         const lastMonster = [...monsterNames].reverse().find((m) => m) ?? "";
 
-        for (const requirement of validRequirements) {
-            // Turu: the name at the item's place in the quest's own list, not in the list of items
-            // still missing. The C# counts the missing ones, so with the first item already in the
-            // bag the second took the first one's monster (Heart of Ice: Frozen Snowball, a
-            // Polar Golem drop, was hunted on Polar Elemental).
-            const i = Math.max(0, questData.requirements.indexOf(requirement));
+        // Turu: a list with a name for every item of the quest pairs them by the item's place in
+        // the quest's own list, not in the list of items still missing. The C# counts the missing
+        // ones, so with the first item already in the bag the second took the first one's monster
+        // (Heart of Ice: Frozen Snowball, a Polar Golem drop, was hunted on Polar Elemental). A
+        // shorter list leaves some items out, and scripts wrote those against the C# counting
+        // (a leading item that is already done): it keeps that.
+        const byQuestOrder = monsterNames.length >= questData.requirements.length;
+        for (let n = 0; n < validRequirements.length; n++) {
+            const requirement = validRequirements[n];
+            const i = byQuestOrder ? Math.max(0, questData.requirements.indexOf(requirement)) : n;
             const monster = i < monsterNames.length && monsterNames[i] ? monsterNames[i] : lastMonster;
 
             itemToMonster.set(requirement.name, monster);
