@@ -216,10 +216,10 @@ export class CoreStory {
 
         // Turu: a list with a name for every item of the quest pairs them by the item's place in
         // the quest's own list, not in the list of items still missing. The C# counts the missing
-        // ones, so with the first item already in the bag the second took the first one's monster
-        // (Heart of Ice: Frozen Snowball, a Polar Golem drop, was hunted on Polar Elemental). A
-        // shorter list leaves some items out, and scripts wrote those against the C# counting
-        // (a leading item that is already done): it keeps that.
+        // ones, so with the first item already in the bag the second took the first one's
+        // monster. A shorter list leaves some items out, and scripts wrote those against the C#
+        // counting (a leading item that is already done): it keeps that. The quest's list is in
+        // Flash Player's order, as in VibeSkua (the engine's `flash_order.rs`).
         const byQuestOrder = monsterNames.length >= questData.requirements.length;
         for (let n = 0; n < validRequirements.length; n++) {
             const requirement = validRequirements[n];
