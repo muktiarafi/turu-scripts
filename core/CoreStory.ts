@@ -214,13 +214,16 @@ export class CoreStory {
         const itemToMonster = new Map<string, string>();
         const lastMonster = [...monsterNames].reverse().find((m) => m) ?? "";
 
-        for (let i = 0; i < validRequirements.length; i++) {
+        for (const requirement of validRequirements) {
+            // Turu: the name at the item's place in the quest's own list, not in the list of items
+            // still missing. The C# counts the missing ones, so with the first item already in the
+            // bag the second took the first one's monster (Heart of Ice: Frozen Snowball, a
+            // Polar Golem drop, was hunted on Polar Elemental).
+            const i = Math.max(0, questData.requirements.indexOf(requirement));
             const monster = i < monsterNames.length && monsterNames[i] ? monsterNames[i] : lastMonster;
 
-            itemToMonster.set(validRequirements[i].name, monster);
-            Core.logger(
-                `[${questId}] Requirement ${validRequirements[i].name} mapped to monster ${monster} (index=${i})`,
-            );
+            itemToMonster.set(requirement.name, monster);
+            Core.logger(`[${questId}] Requirement ${requirement.name} mapped to monster ${monster} (index=${i})`);
         }
 
         // Snapshot CurrentRequirements to avoid nulls
