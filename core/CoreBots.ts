@@ -3476,10 +3476,12 @@ export class CoreBots {
         bot.options.aggroAllMonsters = false;
         bot.options.aggroMonsters = false;
 
-        // Get all monsters with the MapID (C# `Monster.Alive`: state != 0)
+        // Check monster existence separately from alive state (`m.state !== 0`) so single-spawn
+        // bosses that are temporarily respawning don't abort the farming loop after one kill.
+        const exists = (id: number) => bot.monsters.mapMonsters.some((m) => m !== null && m.mapId === id);
         const alive = (id: number) =>
             bot.monsters.mapMonsters.some((m) => m !== null && m.mapId === id && m.state !== 0);
-        if (!alive(monsterMapId)) {
+        if (!exists(monsterMapId)) {
             this.logger(`⚠️ No monsters with MapID ${monsterMapId} found in /${map} (${cell}, ${pad})`);
             // Restore settings
             bot.options.aggroAllMonsters = prevAggroAll;
@@ -3488,6 +3490,7 @@ export class CoreBots {
         }
 
         // Kill until item obtained (or once if no item)
+        let attacked = false;
         while (!bot.shouldExit && (itemId === 0 || !have())) {
             if (!bot.player.alive) bot.wait.forTrue(() => bot.player.alive, 20);
 
@@ -3498,14 +3501,19 @@ export class CoreBots {
                 bot.wait.forCellChange(cell);
             }
 
-            // Refresh alive targets
-            if (!alive(monsterMapId)) {
-                this.logger(`⚠️ No alive monsters with MapID ${monsterMapId} left in /${map}`);
+            if (!exists(monsterMapId)) {
+                this.logger(`⚠️ No monsters with MapID ${monsterMapId} left in /${map}`);
                 break;
+            }
+            if (!alive(monsterMapId)) {
+                if (itemId === 0 && attacked) break;
+                this.sleep(500);
+                continue;
             }
 
             if (!bot.player.alive) continue;
             bot.combat.attack(monsterMapId);
+            attacked = true;
             this.sleep(500);
         }
 

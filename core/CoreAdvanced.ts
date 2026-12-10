@@ -1486,27 +1486,28 @@ export class CoreAdvanced {
         if (itemList.length > 0) {
             let shopID = 0;
 
+            // AQW's "Lvl 50+" enhancement shops (762-768) start at iLvl 51; Level 50 lives in 141-147.
             switch (type) {
                 case EnhancementType.Fighter:
-                    shopID = bot.player.level >= 50 ? 768 : 141;
+                    shopID = bot.player.level > 50 ? 768 : 141;
                     break;
                 case EnhancementType.Thief:
-                    shopID = bot.player.level >= 50 ? 767 : 142;
+                    shopID = bot.player.level > 50 ? 767 : 142;
                     break;
                 case EnhancementType.Hybrid:
-                    shopID = bot.player.level >= 50 ? 766 : 143;
+                    shopID = bot.player.level > 50 ? 766 : 143;
                     break;
                 case EnhancementType.Wizard:
-                    shopID = bot.player.level >= 50 ? 765 : 144;
+                    shopID = bot.player.level > 50 ? 765 : 144;
                     break;
                 case EnhancementType.Healer:
-                    shopID = bot.player.level >= 50 ? 762 : 145;
+                    shopID = bot.player.level > 50 ? 762 : 145;
                     break;
                 case EnhancementType.SpellBreaker:
-                    shopID = bot.player.level >= 50 ? 764 : 146;
+                    shopID = bot.player.level > 50 ? 764 : 146;
                     break;
                 case EnhancementType.Lucky:
-                    shopID = bot.player.level >= 50 ? 763 : 147;
+                    shopID = bot.player.level > 50 ? 763 : 147;
                     break;
                 default:
                     Core.logger(`Enhancement Failed:\tInvalid EnhancementType given, received ${type} | ${typeName}`);
