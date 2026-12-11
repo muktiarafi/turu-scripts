@@ -772,7 +772,7 @@ export class CoreBots {
         const isStarting = changeTo;
         if (this.cboBool("IncognitoMode") !== true) {
             if (isStarting) this.logger("Incognito Mode in CBO is off. Skipping privacy settings.", "SetOptions");
-        } else {
+        } else if (bot.player.loggedIn) {
             const disabling = isStarting;
             let warned = false;
             const settings: [string, string][] = [

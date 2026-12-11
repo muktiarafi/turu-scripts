@@ -78,7 +78,7 @@ export class CoreEngine {
 
     onScriptStopping = (_e: EventMap["scriptStopping"]): boolean => {
         this.disableSkills();
-        Core.jumpWait();
+        if (bot.player.loggedIn) Core.jumpWait();
         Core.logger("System offline");
 
         bot.lite.hidePlayers = false;
