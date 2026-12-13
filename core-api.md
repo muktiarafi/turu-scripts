@@ -34,6 +34,7 @@ import { Core } from "../core/CoreBots";  // the one instance: never `new CoreBo
 - `Core.registerQuests(...questIds: number[]): void`: Registers quests to be accepted and turned in automatically while the bot does something else (C# runs three background tasks; here they're `bot.handlers`): - a watcher that turns quests in as soon as they're completable, - a manager that accepts quests that aren't in progress, - a watchdog that nudges the quest log when a completable quest hasn't turned in for ~60 s.
 - `Core.cancelRegisteredQuests(): void`: Cancels the current registered quests.
 - `Core.ensureAccept(questId = 0): boolean`: Ensures the quest is accepted: membership check, unbanks the required items and adds them to the drop list, then accepts it.
+- `Core.requireQuestAccepted(questId: number): boolean`: Ensures `questId` is accepted, stopping the bot and returning `false` if it still isn't in progress.
 - `Core.ensureAcceptmultiple(...questIds: number[]): void`: Accepts all the quests given (unbanking their required items and adding them to the drops).
 - `Core.ensureComplete(questId: number, itemId = -1): boolean`: Completes the quest, with a choose-able reward item.
 - `Core.ensureCompleteQuests(...questIds: number[]): void`: Completes all the quests given (C# `EnsureComplete(params int[])`); no choose-able rewards.

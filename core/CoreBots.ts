@@ -2677,6 +2677,7 @@ export class CoreBots {
         return bot.quests.ensureAccept(questId) || bot.quests.isInProgress(questId);
     }
 
+    /** Ensures `questId` is accepted, stopping the bot and returning `false` if it still isn't in progress. */
     requireQuestAccepted(questId: number): boolean {
         if (bot.quests.isInProgress(questId) || this.ensureAccept(questId)) return true;
         this.logger(`Failed to accept quest ${questId}, stopping.`, "", { stopBot: true });
