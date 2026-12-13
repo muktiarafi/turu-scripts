@@ -42,9 +42,10 @@ export class AranxsAzalithRewardsMerge {
                 //#endregion
                 case "Infernalis Penna":
                     Core.farmingLogger(req.name, quant);
+                    Core.join("champazalith");
                     Core.equipClass(ClassType.Solo);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.ensureAccept(9887);
+                        if (!Core.requireQuestAccepted(9887)) return;
                         Core.equipClass(ClassType.Solo);
                         Core.huntMonster("champazalith", "Maah-na", "Maah-na's Wing");
                         Core.huntMonster("champazalith", "Akh-a", "Akh-a's Wing");

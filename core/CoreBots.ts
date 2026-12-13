@@ -2674,9 +2674,13 @@ export class CoreBots {
         this.sleep(this.actionDelay * 2);
         if (bot.quests.isInProgress(questId)) return true;
         bot.wait.forActionCooldown("acceptQuest");
-        bot.quests.ensureAccept(questId);
-        bot.wait.forQuestAccept(questId);
-        return true;
+        return bot.quests.ensureAccept(questId) || bot.quests.isInProgress(questId);
+    }
+
+    requireQuestAccepted(questId: number): boolean {
+        if (bot.quests.isInProgress(questId) || this.ensureAccept(questId)) return true;
+        this.logger(`Failed to accept quest ${questId}, stopping.`, "", { stopBot: true });
+        return false;
     }
 
     /** Accepts all the quests given (unbanking their required items and adding them to the drops). */
@@ -2726,7 +2730,7 @@ export class CoreBots {
 
         if (!bot.drops.toPickupIds.includes(itemId) && itemId > 0) bot.drops.add(itemId);
 
-        if (!bot.quests.isInProgress(questId)) this.ensureAccept(questId);
+        if (!bot.quests.isInProgress(questId) && !this.ensureAccept(questId)) return false;
 
         if (
             questData.requirements.length === 0 ||
@@ -3001,8 +3005,7 @@ export class CoreBots {
         }
         if (itemId > 0) bot.drops.add(itemId);
 
-        if (!bot.quests.isInProgress(questId)) this.ensureAccept(questId);
-        this.waitForTrue(() => bot.quests.isInProgress(questId), 20);
+        if (!this.requireQuestAccepted(questId)) return 0;
 
         let turnIns: number;
         const requiredItemNames = [...quest.requirements, ...quest.acceptRequirements].map((item) => item.name);
@@ -3015,7 +3018,7 @@ export class CoreBots {
         }
 
         // Ensure quest is loaded, and is entirely completable.
-        if (this.ensureAccept(questId) && this.checkInventory(requiredItemNames))
+        if (bot.quests.isInProgress(questId) && this.checkInventory(requiredItemNames))
             bot.flash.callGameFunction("world.tryQuestComplete", questId, itemId, false, turnIns);
 
         bot.wait.forQuestComplete(questId);
@@ -3880,7 +3883,8 @@ export class CoreBots {
 
             this.equipClass(classType);
 
-            if (!bot.quests.isInProgress(questId)) this.ensureAccept(questId);
+            if (mapName) this.join(mapName);
+            if (!this.requireQuestAccepted(questId)) return;
 
             this.huntMonster(
                 mapName ?? bot.map.name,
@@ -3891,6 +3895,9 @@ export class CoreBots {
             );
         }
 
+        if (!bot.quests.isInProgress(questId) && mapMonsterClassPairs[0]?.[0]) {
+            this.join(mapMonsterClassPairs[0][0]);
+        }
         this.ensureCompleteMulti(questId);
     }
 
@@ -3921,13 +3928,17 @@ export class CoreBots {
             // Don't hunt requirements that have already been obtained.
             if (this.checkInventory(requirement.id, requirement.quantity)) continue;
 
-            if (!bot.quests.ensureAccept(questId)) this.ensureAccept(questId);
+            if (mapName) this.join(huntMapName);
+            if (!this.requireQuestAccepted(questId)) return;
 
             this.huntMonster(huntMapName, huntMonsterName, requirement.name ?? "", requirement.quantity, {
                 isTemp: requirement.temp,
             });
         }
 
+        if (!bot.quests.isInProgress(questId) && mapName) {
+            this.join(huntMapName);
+        }
         if (bot.quests.canCompleteFullCheck(questId)) this.ensureCompleteMulti(questId);
     }
 
@@ -3989,7 +4000,8 @@ export class CoreBots {
                 const requirement = quest.requirements[i];
                 const [mapName, monsterName, classType] = pairs[i];
                 if (this.checkInventory(requirement.id, requirement.quantity)) continue;
-                if (!bot.quests.isInProgress(questId)) this.ensureAccept(questId);
+                if (mapName) this.join(mapName);
+                if (!this.requireQuestAccepted(questId)) return;
                 this.equipClass(classType);
                 this.huntMonster(
                     mapName ?? "default_map",
@@ -4007,7 +4019,8 @@ export class CoreBots {
             const log = (args[2] as boolean | undefined) ?? false;
             for (const requirement of quest.requirements) {
                 if (this.checkInventory(requirement.id, requirement.quantity)) continue;
-                if (!bot.quests.isInProgress(questId)) this.ensureAccept(questId);
+                if (args[0]) this.join(mapName);
+                if (!this.requireQuestAccepted(questId)) return;
                 this.equipClass(ClassType.Solo);
                 this.huntMonster(mapName, monsterName, requirement.name ?? "", requirement.quantity, {
                     isTemp: requirement.temp,
@@ -4016,6 +4029,12 @@ export class CoreBots {
             }
         }
 
+        if (!bot.quests.isInProgress(questId)) {
+            const fallbackMap = Array.isArray(args[0])
+                ? (args[0] as HuntPair)[0]
+                : (args[0] as string | null | undefined);
+            if (fallbackMap && fallbackMap !== "default_map") this.join(fallbackMap);
+        }
         const rewardId = rewardItem?.id ?? -1;
         if (!bot.quests.ensureComplete(questId, rewardId)) {
             this.logger(`🛡️✅ Retrying completion of quest ${questId} with reward ${rewardItem?.name ?? "none"}`);
@@ -6275,7 +6294,7 @@ export class CoreBots {
                     this.join("citadel");
                     this.jump("m22", "Left");
                     this.equipClass(ClassType.Solo);
-                    this.ensureAccept(9540);
+                    if (!this.requireQuestAccepted(9540)) return;
                     this.killMonster("citadel", "m22", "Left", "Death's Head", "Death's Head Bested");
                     this.ensureComplete(9540);
                 }
@@ -6332,7 +6351,7 @@ export class CoreBots {
                 // Complete J6 Quiz quest for Co-ords
                 if (!bot.quests.hasBeenCompleted(674)) {
                     this.join("saloon", "R7", "Left");
-                    this.ensureAccept(674);
+                    if (!this.requireQuestAccepted(674)) return;
                     this.getMapItem(109, 1, "saloon");
                     this.ensureComplete(674);
                 }

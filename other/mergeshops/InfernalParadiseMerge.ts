@@ -72,8 +72,9 @@ export class InfernalParadiseMerge {
                     break;
                 case "Divine Down":
                     Core.farmingLogger(req.name, quant);
+                    Core.join("infernalparadise");
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.ensureAccept(10082);
+                        if (!Core.requireQuestAccepted(10082)) return;
                         Core.equipClass(ClassType.Solo);
                         Core.huntMonster("infernalparadise", "Akh-a", "Hybrid Feathers", 4);
                         Core.equipClass(ClassType.Dodge);
@@ -120,9 +121,10 @@ export class InfernalParadiseMerge {
                     break;
                 case "Infernalis Penna":
                     Core.farmingLogger(req.name, quant);
+                    Core.join("champazalith");
                     Core.equipClass(ClassType.Solo);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.ensureAccept(9887);
+                        if (!Core.requireQuestAccepted(9887)) return;
                         Core.equipClass(ClassType.Solo);
                         Core.huntMonster("champazalith", "Maah-na", "Maah-na's Wing");
                         Core.huntMonster("champazalith", "Akh-a", "Akh-a's Wing");
@@ -132,9 +134,9 @@ export class InfernalParadiseMerge {
                     break;
                 case "Infernalis Oculus":
                     Core.farmingLogger(req.name, quant);
-                    Core.equipClass(ClassType.Solo);
+                    Core.equipClass(ClassType.Dodge);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.huntMonsterQuest(9888, ["champazalith", "Azalith", ClassType.Solo]);
+                        Core.huntMonsterQuest(9888, ["champazalith", "Azalith", ClassType.Dodge]);
                         bot.wait.forPickup(req.name);
                     }
                     break;
