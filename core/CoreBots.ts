@@ -2505,9 +2505,10 @@ export class CoreBots {
                         loop.next--; // this quest again on the next run
                         return;
                     }
-                    this.completeRegisteredQuest(loop, quest);
-                    loop.inFlight.set(quest.id, Date.now() + this.actionDelay * 2);
-                    return;
+                    if (this.completeRegisteredQuest(loop, quest)) {
+                        loop.inFlight.set(quest.id, Date.now() + this.actionDelay * 2);
+                        return;
+                    }
                 }
             }
             loop.next = 0;
@@ -2517,16 +2518,20 @@ export class CoreBots {
         }
     }
 
-    private completeRegisteredQuest(loop: QuestLoop, quest: QuestData): void {
+    private completeRegisteredQuest(loop: QuestLoop, quest: QuestData): boolean {
         let rewardId = -1;
         if (loop.chooseQuests.has(quest.id) && bot.quests.active.some((aq) => aq.id === quest.id)) {
-            const reward = this.questData(quest.id)?.rewards.find((r) => r.quantity < r.maxStack);
+            const reward = this.questData(quest.id)?.rewards.find(
+                (r) => r.id > 0 && !this.checkInventory(r.id, r.maxStack, { toInv: false }),
+            );
             rewardId = reward?.id ?? -1;
         }
         const turnIns =
             quest.once || quest.field ? 1 : num(bot.flash.callGameFunction("world.maximumQuestTurnIns", quest.id));
+        if (turnIns <= 0) return false;
         bot.send.packet(`%xt%zm%tryQuestComplete%${bot.map.roomId}%${quest.id}%${rewardId}%false%${turnIns}%wvz%`);
         loop.lastQuestPacketAt = Date.now();
+        return true;
     }
 
     /**
@@ -2935,6 +2940,10 @@ export class CoreBots {
 
         // If no reward matches, still complete the quest normally.
         if (rewards.length === 0) {
+            if (!bot.quests.isInProgress(questId) && !this.ensureAccept(questId)) {
+                this.logger(`Failed to accept quest [${questId}] (no rewards matched).`);
+                return false;
+            }
             if (!bot.quests.ensureComplete(questId)) {
                 this.logger(`Failed to complete quest [${questId}] (no rewards matched).`);
                 return false;
@@ -2959,6 +2968,11 @@ export class CoreBots {
 
             hasAllRewardItems = false;
 
+            if (!bot.quests.isInProgress(questId) && !this.ensureAccept(questId)) {
+                this.logger(`Failed to accept quest [${questId}].`);
+                return false;
+            }
+
             if (!bot.quests.ensureComplete(questId, item.id)) continue;
 
             bot.wait.forQuestComplete(questId);
@@ -2970,6 +2984,7 @@ export class CoreBots {
 
             bot.wait.forPickup(item.id);
             questCompleted = true;
+            break;
         }
 
         if (hasAllRewardItems) {
@@ -3006,26 +3021,40 @@ export class CoreBots {
         }
         if (itemId > 0) bot.drops.add(itemId);
 
+        const acceptedNow = !bot.quests.isInProgress(questId);
         if (!this.requireQuestAccepted(questId)) return 0;
 
         let turnIns: number;
-        const requiredItemNames = [...quest.requirements, ...quest.acceptRequirements].map((item) => item.name);
+        const requiredItems = [...quest.requirements, ...quest.acceptRequirements].filter(Boolean);
 
         if (quest.once || quest.field) turnIns = 1;
         else {
             const possibleTurnin = num(bot.flash.callGameFunction("world.maximumQuestTurnIns", questId));
             turnIns = possibleTurnin > amount && amount > 0 ? amount : possibleTurnin;
-            if (turnIns === 0) return 0;
+            if (turnIns <= 0) return 0;
         }
 
         // Ensure quest is loaded, and is entirely completable.
-        if (bot.quests.isInProgress(questId) && this.checkInventory(requiredItemNames))
-            bot.flash.callGameFunction("world.tryQuestComplete", questId, itemId, false, turnIns);
+        if (bot.quests.isInProgress(questId) && requiredItems.every((r) => this.checkInventory(r.id, r.quantity))) {
+            if (turnIns === 1) {
+                return bot.quests.ensureComplete(questId, itemId) ? 1 : 0;
+            }
+            // Turu: space after a fresh accept so AQW does not drop tryQuestComplete as "too soon",
+            // wait 2 s per try for high-latency ccqr replies, and retry if still in progress.
+            if (acceptedNow) this.sleep(this.actionDelay);
+            const tries = Math.max(1, bot.options.questAcceptAndCompleteTries);
+            for (let i = 0; i < tries; i++) {
+                bot.wait.forActionCooldown("tryQuestComplete");
+                bot.flash.callGameFunction("world.tryQuestComplete", questId, itemId, false, turnIns);
+                if (bot.wait.forQuestComplete(questId, 40) || !bot.quests.isInProgress(questId)) {
+                    return turnIns;
+                }
+                this.sleep(this.actionDelay);
+                if (!bot.quests.isInProgress(questId)) return turnIns;
+            }
+        }
 
-        bot.wait.forQuestComplete(questId);
-        bot.wait.forQuestAccept(questId);
-
-        return !bot.quests.isInProgress(questId) ? turnIns : 0;
+        return 0;
     }
 
     /**
@@ -4036,6 +4065,7 @@ export class CoreBots {
                 : (args[0] as string | null | undefined);
             if (fallbackMap && fallbackMap !== "default_map") this.join(fallbackMap);
         }
+        if (!this.requireQuestAccepted(questId)) return;
         const rewardId = rewardItem?.id ?? -1;
         if (!bot.quests.ensureComplete(questId, rewardId)) {
             this.logger(`🛡️✅ Retrying completion of quest ${questId} with reward ${rewardItem?.name ?? "none"}`);
