@@ -51,6 +51,7 @@ export const scriptOptions = defineScriptOptions(
         // Elixir
         option.bool("FarmBattle", "Battle", "Should the bot Farm Battle Elixirs?"),
         option.bool("FarmMalevolence", "Malevolence", "Should the bot Farm Malevolence Elixirs?"),
+        option.bool("FarmDivineElixir", "Divine Elixir", "Should the bot Farm Divine Elixirs?"),
         option.bool("FarmDivine", "Divine", "Should the bot Farm Unstable Divine Elixirs?"),
         option.bool("FarmRevitalize", "Revitalize", "Should the bot Farm Potent Revitalize Elixirs"),
         option.bool("FarmDestruction", "Destruction", "Should the bot Farm Potent Destruction Elixir?"),
@@ -76,6 +77,7 @@ const allPotions = [
     "Potent Battle Elixir",
     "Potent Malevolence Elixir",
     "Potent Honor Potion",
+    "Divine Elixir",
     "Unstable Divine Elixir",
     "Potent Revitalize Elixir",
     "Endurance Draught",
@@ -152,6 +154,7 @@ export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}
         ["Potent Battle Elixir", flag("FarmBattle")],
         ["Potent Malevolence Elixir", flag("FarmMalevolence")],
         ["Potent Honor Potion", flag("FarmHonor")],
+        ["Divine Elixir", flag("FarmDivineElixir")],
         ["Unstable Divine Elixir", flag("FarmDivine")],
         ["Potent Revitalize Elixir", flag("FarmRevitalize")],
 
@@ -361,6 +364,11 @@ export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}
             case "Might Tonic":
                 currTrait = AlchemyTraits.Dam;
                 bulkGrind("Chaos Entity", "Rhison Blood");
+                break;
+
+            case "Divine Elixir":
+                currTrait = AlchemyTraits.hOu;
+                bulkGrind("Dragon Scale", "Moglin Tears");
                 break;
 
             case "Unstable Divine Elixir":
