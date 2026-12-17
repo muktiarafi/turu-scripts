@@ -11,6 +11,14 @@ import { CoreStory } from "../core/CoreStory";
 
 const Story = new CoreStory();
 
+/**
+ * How many of `item` the quest asks for, `fallback` when the quest doesn't list it. C# has fixed
+ * numbers (8 Sulfuric Cores, 12 Aqua Vitae) that its own QuestData.json contradicts (10 and 15).
+ */
+function requiredQuantity(questId: number, item: string, fallback: number): number {
+    return Core.ensureLoad(questId).requirements.find((x) => x.name === item)?.quantity ?? fallback;
+}
+
 export class EtherStormWastes {
     doAll(): void {
         this.dragonPlane();
@@ -233,7 +241,7 @@ export class EtherStormWastes {
         //Something Smells Rotten in EtherStorm 1532
         if (!Story.questProgression(1532)) {
             Core.ensureAccept(1532);
-            Core.huntMonster("firestorm", "Sulfur Imp", "Sulfuric Core", 10);
+            Core.huntMonster("firestorm", "Sulfur Imp", "Sulfuric Core", requiredQuantity(1532, "Sulfuric Core", 10));
             Core.huntMonster("firestorm", "Sulfur Imp", "Enchanted Lava Bucket", 1);
             Core.ensureComplete(1532);
         }
@@ -319,7 +327,7 @@ export class EtherStormWastes {
         if (!Story.questProgression(1619)) {
             Core.ensureAccept(1619);
             Core.getMapItem(843, 10, "waterstorm");
-            Core.huntMonster("waterstorm", "Living Water", "Aqua Vitae", 15);
+            Core.huntMonster("waterstorm", "Living Water", "Aqua Vitae", requiredQuantity(1619, "Aqua Vitae", 15));
             Core.huntMonster("waterstorm", "Living Water", "Water Bubble Burst", 10);
             Core.ensureComplete(1619);
         }

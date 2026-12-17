@@ -31,7 +31,7 @@ tags: core
  */
 
 import { bot, ClassUseMode, option, ScriptStopped, SkillUseMode } from "turu";
-import type { Badge, InventoryItem, Monster, Quest, QuestItem } from "turu";
+import type { Badge, EventMap, InventoryItem, Monster, Quest, QuestItem } from "turu";
 
 // ---------------------------------------------------------------------------------------
 // Enums and data types
@@ -117,6 +117,23 @@ export interface CoreShopItem {
     faction: string;
     requiredReputation: number;
     requirements: ShopRequirement[];
+}
+
+/** A page of the mailbox (the game's `mailList` answer). */
+interface MailList {
+    /** The cursor of the next page; 0 on the last one. */
+    next?: number;
+    mails?: { id?: number; from?: string; subj?: string; att?: { n?: string; q?: number; ok?: number }[] }[];
+}
+
+/** The game's `mailClaim` answer: `got`, `skip` and `bank` list the attachments. */
+interface MailClaim {
+    ok?: number;
+    claimed?: number;
+    got?: unknown[];
+    skip?: unknown[];
+    bank?: unknown[];
+    msg?: string;
 }
 
 /** `[map, monster, ClassType]`: one requirement's hunt in {@link CoreBots.huntMonsterQuest}. */
@@ -887,6 +904,9 @@ export class CoreBots {
             // C# killed-monster listeners (CleanKilledMonstersList, ...): dropped.
 
             this.logger("Bot Configured", "SetOptions");
+
+            // Automatically check and claim available mail on script startup.
+            this.claimMail();
         }
 
         if (!changeTo && this.scriptStartTime !== null) {
@@ -3757,7 +3777,10 @@ export class CoreBots {
         this.rest();
     }
 
-    /** Kills a monster by its map ID (once, or until you have `quant` of `item`). */
+    /**
+     * Kills a monster by its map ID (once, or until you have `quant` of `item`), waiting for it to
+     * respawn while it's dead.
+     */
     huntMonsterMapID(
         map: string,
         monsterMapId: number,
@@ -3778,9 +3801,7 @@ export class CoreBots {
 
         if (!isTemp) this.addDrop(item!);
 
-        // Find target monster(s) alive
         const living = () => bot.monsters.mapMonsters.filter((m) => m && m.mapId === monsterMapId && alive(m));
-        if (living().length === 0) return;
 
         const username = bot.player.username;
         if (bot.map.playerNames.some((x) => x !== username)) {
@@ -3788,8 +3809,8 @@ export class CoreBots {
             bot.options.hidePlayers = true;
         } else bot.options.aggroMonsters = false;
 
-        // Main attack loop. C# filters a list read once, so its monsters never die: without an item
-        // it never ends. Turu reads the map's monsters each pass and stops after one kill then.
+        // Main attack loop. C# without an item ends only when it sees its dead target still targeted,
+        // else it goes on with the respawn. Turu stops after one kill then.
         let engaged = false;
         while (!bot.shouldExit && (item === null || !has(item))) {
             if (!bot.player.alive) bot.wait.forTrue(() => bot.player.alive, 20);
@@ -3899,9 +3920,17 @@ export class CoreBots {
         if (mapMonsterClassPairs.length === 0)
             mapMonsterClassPairs = quest.requirements.map((): HuntPair => ["Fill ME", "Fill ME", ClassType.Solo]);
 
+        // Fewer pairs than requirements: they are for the ones still missing, in order.
+        // Turu: C# sorts the requirements by QuestData.json first (`RequirementsInQuestDataOrder`),
+        // as some clients list them in another order; Turu's engine lists them in that order already.
+        const requirementsToHunt =
+            mapMonsterClassPairs.length < quest.requirements.length
+                ? quest.requirements.filter((x) => !this.checkInventory(x.id, x.quantity))
+                : quest.requirements;
+
         let pairIndex = 0;
 
-        for (const requirement of quest.requirements) {
+        for (const requirement of requirementsToHunt) {
             if (pairIndex >= mapMonsterClassPairs.length) break;
 
             // Take the requirement's pair before skipping one you have, as C# does: skipping first
@@ -4302,6 +4331,7 @@ export class CoreBots {
         bot.wait.forCellChange("r2");
 
         const killVathInternal = (): void => {
+            this.canWeAggro();
             if (bot.map.name !== "stalagbite") {
                 this.join("stalagbite");
                 bot.wait.forMapLoad("stalagbite");
@@ -5460,7 +5490,7 @@ export class CoreBots {
 
     /**
      * Banks misc. AC-tagged items (notes, items, resources, quest items; server-use items too when
-     * no boosts are configured), never equipped/blacklisted/configured-gear items.
+     * no boosts are configured), never equipped or blacklisted items, or classes.
      * @param requiredSpaces How many items to bank; 0 = all that match.
      */
     bankACMisc(requiredSpaces = 0, inventoryPool: string | null = null): void {
@@ -5487,14 +5517,8 @@ export class CoreBots {
                 allowedCategories.some((c) => categoryIs(item, c)) &&
                 !this.bankingBlackList.includes(item.name) &&
                 !exemptIds.includes(item.id) &&
-                !this.farmGear.includes(item.name) &&
-                item.name !== this.farmClass &&
-                !this.soloGear.includes(item.name) &&
-                item.name !== this.soloClass &&
-                !this.dodgeGear.includes(item.name) &&
-                item.name !== this.dodgeClass &&
-                !this.bossGear.includes(item.name) &&
-                item.name !== this.bossClass
+                // Exclude classes
+                !categoryIs(item, "Class")
             );
         });
 
@@ -5874,6 +5898,38 @@ export class CoreBots {
         "^Frame\\d+$", // matches Frame1, Frame2, Frame10, etc.
         "^e\\d+$", // matches e1, e2, e55, etc.
     ];
+
+    /** Does the Citadel storyline (quests 144 to 182) /tercessuinotlim's portal needs; false if a quest failed. */
+    private completeCitadelStory(): boolean {
+        this.logger("Completing the Citadel storyline to unlock the portal.");
+
+        const quests: [questId: number, monster: string, item: string, quantity: number][] = [
+            [144, "Inquisitor Guard", "Guard's Pauldron", 8],
+            [145, "Crusader", "Crusader's Gauntlet", 4],
+            [146, "Inquisitor Captain", "Captain's Insignia", 2],
+            [147, "Burning Witch", "Witch's Gratitude", 7],
+            [148, "Inquisitor Guard", "Mana Vacuum", 10],
+            [149, "Inquisitor Guard", "Mana Amplifier", 5],
+            [181, "Belrot The Fiend", "Belrot's Head", 1],
+            [182, "Grand Inquisitor", "Ring of Evil Intent", 1],
+        ];
+
+        for (const [questId, monster, item, quantity] of quests) {
+            if (bot.shouldExit) return false;
+            if (bot.quests.hasBeenCompleted(questId)) continue;
+
+            this.ensureAccept(questId);
+            this.huntMonster("citadel", monster, item, quantity);
+            this.ensureComplete(questId);
+
+            if (!bot.quests.hasBeenCompleted(questId)) {
+                if (!bot.shouldExit) this.logger(`Could not complete Citadel quest ${questId}.`);
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /**
      * Joins a map (in a private room when {@link privateRooms} is on) and does the extra steps
@@ -6323,6 +6379,8 @@ export class CoreBots {
                         false,
                     );
                     this.join("citadel");
+                    if (!bot.quests.hasBeenCompleted(182) && !this.completeCitadelStory()) return;
+
                     this.jump("m22", "Left");
                     this.equipClass(ClassType.Solo);
                     if (!this.requireQuestAccepted(9540)) return;
@@ -6386,30 +6444,40 @@ export class CoreBots {
                     this.getMapItem(109, 1, "saloon");
                     this.ensureComplete(674);
                 }
-                bot.send.packet(`%xt%zm%serverUseItem%${bot.map.roomId}%+%5041%525,275%${privateMap(map)}%`);
+                bot.send.packet(`%xt%zm%serverUseItem%${bot.map.roomId}%+%5041%525,275%hyperium%`);
                 bot.wait.forMapLoad("hyperium");
                 break;
 
             case "moonyard":
                 this.join("hyperium");
-                this.jump("R10", "Left");
+                this.jump("R10", "Up");
                 bot.map.join(privateMap("moonyard"), "Enter", "Spawn", false, this.inPublicRoom());
                 bot.wait.forMapLoad("moonyard");
                 break;
 
             case "moonyardb":
                 this.join("moonyard");
-                if (!bot.tempInv.contains(8733)) {
-                    this.getMapItem(499, 1, "moonyard");
-                    bot.wait.forTrue(() => bot.tempInv.contains(8733), 20);
-                    /* Ensure we equip J5 temp armor */
-                    this.sendPackets(`%xt%zm%equipItem%${bot.map.roomId}%8733%`);
+
+                if (this.isCompletedBefore(1172)) {
+                    this.jump("MoonCut", "Left");
+                    this.sleep(2500);
+                    bot.map.join(privateMap("moonyardb"), "r24", "Right", false, this.inPublicRoom());
+                } else {
+                    // Acquire the required J6 armor
+                    if (!bot.tempInv.contains(8733)) {
+                        this.getMapItem(499, 1, "moonyard");
+                        bot.wait.forTrue(() => bot.tempInv.contains(8733), 20);
+                        /* Ensure we equip J5 temp armor */
+                        this.sendPackets(`%xt%zm%equipItem%${bot.map.roomId}%8733%`);
+                    }
+                    simpleQuestBypass([28, 35]);
+
+                    // Jump to Transition cell to goto yardb
+                    this.jump("MoonCut", "Left");
+                    bot.wait.forCellChange("MoonCut");
+
+                    bot.map.join(privateMap(map), "Enter", "Spawn", false, this.inPublicRoom());
                 }
-                // Jump to Transition cell to goto yardb
-                this.jump("MoonCut", "Left");
-                bot.wait.forCellChange("MoonCut");
-                simpleQuestBypass([28, 35]);
-                bot.map.join(privateMap(map), "Enter", "Spawn", false, this.inPublicRoom());
                 bot.wait.forMapLoad("moonyardb");
                 break;
 
@@ -6996,6 +7064,190 @@ export class CoreBots {
         );
         this.oneTimeMessages.add(internalName);
         return false;
+    }
+
+    // ---- Mail ----
+
+    /** The players whose mailbox was read to its end with nothing left to claim (per script run). */
+    private readonly mailCheckedAccounts = new Set<number>();
+
+    /**
+     * Loads your mailbox and claims every mail's unclaimed attachments (C# `ClaimMail`).
+     * {@link setOptions} calls it when a script starts; a mailbox already checked in this run is
+     * skipped.
+     */
+    claimMail(): void {
+        const responseTimeout = 15;
+        const socketTimeout = 30;
+        const caller = "ClaimMail";
+
+        if (!bot.player.loggedIn || !bot.player.loaded) {
+            this.logger("Player is not fully loaded. Mailbox check skipped.", caller);
+            return;
+        }
+
+        const playerId = bot.player.id;
+        const accountName = this.username();
+        if (!playerId) {
+            this.logger("Unable to determine player ID. Mailbox check aborted.", caller);
+            return;
+        }
+        // C# also guards against a check on another thread; a script has one thread here.
+        if (this.mailCheckedAccounts.has(playerId)) {
+            this.logger(`Mailbox already checked for ${accountName}. Skipping duplicate check.`, caller);
+            return;
+        }
+
+        let page: MailList | null = null;
+        let expectedBefore = 0;
+        const claimResponses = new Map<number, MailClaim>();
+        const readPage = (): MailList | null => page;
+
+        const handleMailPacket = (packet: EventMap["extensionPacket"]): void => {
+            if (packet?.params?.type !== "json") return;
+            const data = packet.params.dataObj;
+            switch (String(data?.cmd).toLowerCase()) {
+                case "maillist":
+                    if (data.before == null || Number(data.before) === expectedBefore) page = data;
+                    break;
+                case "mailclaim":
+                    if (data.id != null) claimResponses.set(Number(data.id), data);
+                    break;
+            }
+        };
+        const waitForMail = (condition: () => boolean, seconds: number): boolean =>
+            this.waitForTrue(condition, seconds * 10);
+
+        let claimedCount = 0;
+        let alreadyClaimedCount = 0;
+        let failedCount = 0;
+        let pageCount = 0;
+        let mailboxCompleted = false;
+        const processedMailIds = new Set<number>();
+        const visitedCursors = new Set<number>();
+        const startedAt = Date.now();
+
+        try {
+            this.logger(`Loading mailbox for ${accountName}.`, caller);
+
+            // A loaded character does not necessarily mean the socket has finished reconnecting.
+            if (!waitForMail(() => bot.servers.isConnected, socketTimeout)) {
+                this.logger(
+                    `Game socket did not connect within ${socketTimeout} seconds. Mailbox check aborted.`,
+                    caller,
+                );
+                return;
+            }
+            if (!bot.player.loggedIn || !bot.player.loaded || bot.player.id !== playerId) {
+                this.logger(
+                    "Player state changed while waiting for the game connection. Mailbox check aborted.",
+                    caller,
+                );
+                return;
+            }
+
+            // Subscribe before sending the request so the response cannot be missed.
+            bot.events.on("extensionPacket", handleMailPacket);
+
+            let cursor = 0;
+            while (!bot.shouldExit && !visitedCursors.has(cursor)) {
+                visitedCursors.add(cursor);
+                expectedBefore = cursor;
+                page = null;
+
+                // The mailbox request of the game's envelope interface.
+                bot.send.packet(`%xt%zm%mailList%${playerId}%${cursor}%`);
+                waitForMail(() => readPage() !== null, responseTimeout);
+                const list = readPage();
+                if (list === null) {
+                    this.logger(
+                        `Mailbox page ${pageCount + 1} did not respond within ${responseTimeout} seconds.`,
+                        caller,
+                    );
+                    break;
+                }
+
+                const mails = list.mails ?? [];
+                pageCount++;
+                this.logger(`Mailbox page ${pageCount} loaded: ${mails.length} message(s).`, caller);
+
+                for (const mail of mails) {
+                    if (bot.shouldExit) break;
+
+                    const mailId = Number(mail?.id ?? 0);
+                    if (!(mailId > 0) || processedMailIds.has(mailId)) continue;
+                    processedMailIds.add(mailId);
+
+                    // Attachments with `ok` 1 are claimed already.
+                    const claimable = (mail.att ?? []).filter((attachment) => Number(attachment?.ok) !== 1);
+                    if (claimable.length === 0) {
+                        alreadyClaimedCount++;
+                        continue;
+                    }
+
+                    this.logger(
+                        `Claiming mail #${mailId} | From: ${mail.from ?? "Unknown"} | Subject: ${mail.subj ?? `Mail #${mailId}`} | ` +
+                            `Rewards: ${claimable.map((a) => `${a.n ?? "Unknown reward"} x${a.q ?? 1}`).join(", ")}`,
+                        caller,
+                    );
+
+                    // Claim the entire message. The server handles all attachments.
+                    claimResponses.delete(mailId);
+                    bot.send.packet(`%xt%zm%mailClaim%${playerId}%${mailId}%`);
+                    waitForMail(() => claimResponses.has(mailId), responseTimeout);
+                    const result = claimResponses.get(mailId);
+
+                    if (!result) {
+                        failedCount++;
+                        this.logger(`Mail #${mailId}: No server claim confirmation received.`, caller);
+                    } else if (Number(result.ok) !== 1) {
+                        failedCount++;
+                        this.logger(
+                            `Mail #${mailId}: Claim failed. ${result.msg ?? "Server rejected the claim."}`,
+                            caller,
+                        );
+                    } else if (Number(result.claimed) === 1) {
+                        claimedCount++;
+                        this.logger(
+                            `Mail #${mailId} successfully claimed. Received: ${result.got?.length ?? 0} | ` +
+                                `Skipped: ${result.skip?.length ?? 0} | Banked: ${result.bank?.length ?? 0}.`,
+                            caller,
+                        );
+                    } else {
+                        alreadyClaimedCount++;
+                        this.logger(`Mail #${mailId}: Server reports nothing left to claim.`, caller);
+                    }
+                }
+                if (bot.shouldExit) break;
+
+                // No further pages. The mailbox has been fully loaded and processed.
+                const next = Number(list.next ?? 0);
+                if (!(next > 0)) {
+                    mailboxCompleted = true;
+                    break;
+                }
+                if (visitedCursors.has(next)) {
+                    this.logger(`Mailbox returned a repeated pagination cursor: ${next}.`, caller);
+                    break;
+                }
+                cursor = next;
+            }
+        } catch (error) {
+            rethrowIfStopped(error);
+            this.logger(`Mailbox processing error: ${errorMessage(error)}`, caller);
+        } finally {
+            bot.events.off("extensionPacket", handleMailPacket);
+        }
+
+        // Only skip later checks after a complete, successful scan.
+        if (mailboxCompleted && failedCount === 0) this.mailCheckedAccounts.add(playerId);
+
+        this.logger(
+            `Mailbox check completed in ${((Date.now() - startedAt) / 1000).toFixed(2)}s | Pages: ${pageCount} | ` +
+                `Messages: ${processedMailIds.size} | Claimed: ${claimedCount} | ` +
+                `Already claimed: ${alreadyClaimedCount} | Failed: ${failedCount}.`,
+            caller,
+        );
     }
 
     // C# AprilFools / EnforceInvariantCulture / UserSpecificMessages: dropped.

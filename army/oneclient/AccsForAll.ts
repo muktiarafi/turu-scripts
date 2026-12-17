@@ -28,11 +28,7 @@ export class ArmyFreeAcs {
 export default function main(): void {
     Core.setOptions();
 
-    // Doit();
-
-    bot.log(
-        'OneClient scripts area bit fucked, and i just cant fix the "not logging into full server" issue.. so they will be disabled -- please use the normal varients of the scripts.',
-    );
+    new ArmyFreeAcs().doit();
 
     Core.setOptions(false);
 }

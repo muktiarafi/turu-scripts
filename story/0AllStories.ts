@@ -855,7 +855,8 @@ export class AllStories {
         Core.logger(`Story: SuperDeath - Complete`);
 
         thirdSpell.storyLine();
-        Core.logger(`Story: Third Spell - Complete`);
+        if (Core.checkInventory("Sun Token VIII", 1, { toInv: false })) Core.logger("Story: Third Spell - Complete");
+        else Core.logger("Story: Third Spell - Sun Token VIII missing");
 
         titanAttackStory.doAll();
         Core.logger(`Story: Titan Attack - Complete`);

@@ -51,6 +51,7 @@ export class CoreHarvestDay {
             this.manaHarvest();
             this.moglinFeast();
             this.charityFeast();
+            this.cryptFeast();
         } else {
             this.ebilCorpHQ();
         }
@@ -1077,7 +1078,6 @@ export class CoreHarvestDay {
         Story.mapItemQuest(10940, "charityfeast", 16408, 10);
 
         // 10941 | Five-Star Service
-        // C# runs it on every start, even once completed; it is skipped when done, as the others.
         if (!Story.questProgression(10941)) {
             Core.ensureAccept(10941);
             Core.huntMonster("charityfeast", UseableMonsters[2], "Pumpkin Rind", 6);
@@ -1107,6 +1107,87 @@ export class CoreHarvestDay {
 
         // 10947 | King Mellori
         Story.killQuest(10947, "charityfeast", UseableMonsters[3]); // Sluagh King Defeated x1
+    }
+
+    cryptFeast(): void {
+        if (Core.isCompletedBefore(10961) || !Core.isSeasonalMapActive("cryptfeast")) {
+            return;
+        }
+
+        Story.preLoad(this.cryptFeast);
+
+        const UseableMonsters = [
+            "Masked Skeleton",
+            "Undead Bear",
+            "Vengeful Ghost",
+            "Anatomical Puppet",
+            "Warped Ghost",
+            "Pack of Undead Werewolves",
+            "Blood Blossom Fae",
+            "Fall Unseelie Queen",
+            "Sluagh Warrior",
+            "Masked Warriors",
+            "The Last Lady",
+        ];
+
+        // 10952 | The Descent
+        if (!Story.questProgression(10952)) {
+            Core.ensureAccept(10952);
+            // C# jumps before joining, in whatever map you are in.
+            Core.join("cryptfeast");
+            Core.jump("r2", "Left");
+            // C# hunts 113, more than the neighbouring quests ask for by far: a temporary item stops at the
+            // amount its quest needs, so a wrong one never ends. The quest says how many.
+            const scarredBones =
+                Core.ensureLoad(10952).requirements.find((x) => x.name === "Scarred Bone")?.quantity ?? 13;
+            Core.huntMonster("cryptfeast", UseableMonsters[0], "Scarred Bone", scarredBones);
+            Core.ensureComplete(10952);
+        }
+
+        // 10953 | Midautumnal
+        Story.mapItemQuest(10953, "cryptfeast", 16424);
+        Story.killQuest(10953, "cryptfeast", UseableMonsters[1]);
+        // "Bear's Harvest Crown" x1
+        // C# completes 10953 once more here, on every start; the two above complete it.
+
+        // 10954 | Grudges of the Slain
+        Story.killQuest(10954, "cryptfeast", UseableMonsters[2]);
+        // "Vengeful Vision" x12
+
+        // 10955 | Doctor Death
+        Story.mapItemQuest(10955, "cryptfeast", 16425);
+        Story.killQuest(10955, "cryptfeast", UseableMonsters[3]);
+        // "Puppet's Saw" x1
+
+        // 10956 | Paranormal Activity
+        Story.killQuest(10956, "cryptfeast", UseableMonsters[4]);
+        // "Warped Vision" x12
+
+        // 10957 | The Wolf's Quarry
+        Story.mapItemQuest(10957, "cryptfeast", 16426);
+        Story.killQuest(10957, "cryptfeast", UseableMonsters[5]);
+        // "Werewolf's Crest" x5
+
+        // 10958 | Fairly Frustrating
+        Story.mapItemQuest(10958, "cryptfeast", 16427);
+        Story.killQuest(10958, "cryptfeast", UseableMonsters[6]);
+        // "Blood Lilies" x6
+
+        // 10959 | Unrepentant Unseelie
+        Story.killQuest(10959, "cryptfeast", UseableMonsters[7]);
+        // "Fall Unseelie Queen Defeated" x1
+
+        // 10960 | Undying Fealty
+        if (!Story.questProgression(10960)) {
+            Core.ensureAccept(10960);
+            Core.huntMonster("cryptfeast", UseableMonsters[8], "Sluagh's Heart", 9);
+            Core.huntMonster("cryptfeast", UseableMonsters[9], "Warrior's Mask", 9);
+            Core.ensureComplete(10960);
+        }
+
+        // 10961 | The Danger
+        Story.killQuest(10961, "cryptfeast", UseableMonsters[10]);
+        // "The Last Lady Defeated" x1
     }
 }
 

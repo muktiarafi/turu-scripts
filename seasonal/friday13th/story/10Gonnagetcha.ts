@@ -1,7 +1,7 @@
 /*
 name: Gonna Getcha Story
 description: This will finish the Gonna Getcha Storyline.
-tags: gonna-getcha-story, friday-the-13th, seasonal
+tags: gonna-getcha-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/10Gonnagetcha.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

@@ -1,7 +1,7 @@
 /*
 name: Deadfly Merge
 description: This will get all or selected items on this merge shop.
-tags: deadfly-merge, friday-the-13th, seasonal
+tags: deadfly-merge, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/MergeShops/DeadflyMerge.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

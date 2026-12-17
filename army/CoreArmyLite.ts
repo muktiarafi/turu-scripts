@@ -12,7 +12,7 @@ tags: null
 // the leader to write its locked map (C# `commFile`, CoreBots `ButlerOnMe`); `lockedMaps` searches
 // the maps as C# does when that file is missing.
 
-import { bot, type EventMap, type Monster, option, type PlayerInfo } from "turu";
+import { bot, type EventMap, type Monster, option, type PlayerInfo, type Server } from "turu";
 import { ClassType, configOr, Core, formatForCompare, randomInt, rethrowIfStopped } from "../core/CoreBots";
 import { CoreFarms } from "../core/CoreFarms";
 
@@ -1084,37 +1084,41 @@ export class CoreArmyLite {
     sellToSyncOn = false;
     //#endregion
     //#region OneClient
+    /**
+     * Switches to the next account of Army > Accounts; false when there are no more, or when the
+     * switch failed. An account without a saved password is skipped.
+     */
     doForAll(): boolean {
-        if (bot.shouldExit || this._doForAllIndex >= (this.doForAllAccountDetails ??= this.readManager())?.length) {
-            return false;
-        }
+        if (bot.shouldExit) return false;
+
+        const accounts = (this.doForAllAccountDetails ??= this.readManager());
+        if (this._doForAllIndex >= accounts.length) return false;
+
         bot.options.autoRelogin = false;
         bot.options.autoReloginAny = false;
-        // Pick current account safely
-        if (this.doForAllAccountDetails == null || this._doForAllIndex >= this.doForAllAccountDetails.length) {
-            return false;
-        }
-        const name = this.doForAllAccountDetails[this._doForAllIndex++];
-        // Login if necessary
-        if (!(Core.username()?.toLowerCase() === name?.toLowerCase())) {
-            if (bot.player.loggedIn) {
-                bot.servers.logout();
-                bot.wait.forTrue(() => !bot.player.loggedIn, 20);
-            }
-            // C# logs in with the password Skua Manager saved; Turu reads it from the keychain.
-            if (!bot.army.login(name)) {
+
+        // The index moves on only once the account has reached the game.
+        const name = accounts[this._doForAllIndex];
+        const alreadyOnAccount = bot.player.loaded && Core.username().toLowerCase() === name.toLowerCase();
+
+        if (!alreadyOnAccount) {
+            const switched = this.switchAccount(name);
+            if (switched === "no password") {
                 Core.logger(`${name} has no saved password in Army > Accounts, skipping it.`, "AccountManager");
+                this._doForAllIndex++;
                 return this.doForAll();
             }
-            bot.wait.forTrue(() => bot.player.loggedIn, 20);
-            bot.wait.forTrue(() => bot.player.loaded, 20);
+            if (switched === "failed") return false;
         }
-        Core.isMember = bot.player.isMember;
 
-        // Connect to Twilly or Twig
-        const targetServer = randomInt(0, 2) === 0 ? "Twilly" : "Twig";
-        bot.servers.connect(targetServer);
-        bot.wait.forTrue(() => bot.player.loaded, 30);
+        if (!bot.wait.forTrue(() => bot.player.loaded, 30)) {
+            Core.logger(`Timed out waiting for ${name} to finish loading after connecting.`, "AccountManager", {
+                messageBox: true,
+            });
+            return false;
+        }
+
+        Core.isMember = bot.player.isMember;
         bot.wait.forMapLoad("battleon");
 
         // Enter house or whitemap
@@ -1131,8 +1135,90 @@ export class CoreArmyLite {
         }
         bot.bank?.load();
         Core.readCbo();
+
+        this._doForAllIndex++;
         return true;
     }
+
+    /** Logs in as `name` on a server with room, trying up to three. */
+    private switchAccount(name: string): "switched" | "no password" | "failed" {
+        const attemptedServers = new Set<string>();
+
+        for (let attempt = 0; attempt < 3 && !bot.shouldExit; attempt++) {
+            let servers: Server[];
+            try {
+                // Fresh player counts, or a full server looks free.
+                servers = bot.servers.getServers(true);
+            } catch (error) {
+                rethrowIfStopped(error);
+                Core.logger(
+                    `Could not refresh AQW server status: ${error instanceof Error ? error.message : String(error)}`,
+                    "AccountManager",
+                    {
+                        messageBox: true,
+                    },
+                );
+                return "failed";
+            }
+
+            const availableServers = servers.filter(
+                (server) =>
+                    server.name.trim() &&
+                    server.ip.trim() &&
+                    server.online &&
+                    !(server.maxPlayers > 0 && server.playerCount >= server.maxPlayers) &&
+                    !attemptedServers.has(server.name.toLowerCase()),
+            );
+            if (availableServers.length === 0) {
+                Core.logger("No online servers with available capacity were found.", "AccountManager", {
+                    messageBox: true,
+                });
+                return "failed";
+            }
+
+            // Twilly or Twig while they have room, else the emptiest server
+            const preferredServers = availableServers.filter((server) =>
+                ["twilly", "twig"].includes(server.name.toLowerCase()),
+            );
+            const occupancy = (server: Server): number =>
+                server.maxPlayers > 0 ? server.playerCount / server.maxPlayers : Number.MAX_VALUE;
+            const targetServer =
+                preferredServers.length > 0
+                    ? preferredServers[randomInt(0, preferredServers.length)]
+                    : availableServers.sort((a, b) => occupancy(a) - occupancy(b) || a.playerCount - b.playerCount)[0];
+            attemptedServers.add(targetServer.name.toLowerCase());
+
+            if (attempt === 0) {
+                if (bot.player.loggedIn) {
+                    bot.servers.logout();
+                    bot.wait.forTrue(() => !bot.player.loggedIn, 20);
+                }
+                // C# SetLoginInfo with the password Skua Manager saved. Turu: only `bot.army.login` can
+                // read the keychain's; it logs in too, and the relogin below then uses this account.
+                if (!bot.army.login(name)) return "no password";
+            }
+
+            Core.logger(
+                `Switching ${name} to ${targetServer.name} (${targetServer.playerCount}/${targetServer.maxPlayers} players).`,
+                "AccountManager",
+            );
+            // Logs out, logs in, waits for the server list and connects.
+            if (bot.servers.relogin(targetServer)) return "switched";
+
+            // Turu: not a message box (C#), which would hold up the next try.
+            Core.logger(
+                `Could not connect to ${targetServer.name}; checking another available server.`,
+                "AccountManager",
+            );
+        }
+
+        if (!bot.shouldExit)
+            Core.logger(`Failed to switch to ${name} after checking up to three available servers.`, "AccountManager", {
+                messageBox: true,
+            });
+        return "failed";
+    }
+
     /** The accounts of Army > Accounts (C# reads Skua Manager's `skua.settings.json`). */
     private readManager(): string[] {
         const toReturn = bot.army.accounts();
@@ -1141,7 +1227,6 @@ export class CoreArmyLite {
             Core.logger("No valid accounts found. Add accounts in Army > Accounts.", "AccountManager", {
                 messageBox: true,
             });
-            bot.stop();
         }
 
         return toReturn;

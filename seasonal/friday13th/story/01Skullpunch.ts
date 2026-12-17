@@ -1,7 +1,7 @@
 /*
 name: Skull Punch Story
 description: This will finish the Skull Punch story.
-tags: skull-punch-story, friday-the-13th, seasonal
+tags: skull-punch-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/01Skullpunch.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

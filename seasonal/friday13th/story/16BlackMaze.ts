@@ -1,7 +1,7 @@
 /*
 name: Black Maze Story
 description: This will finish the Black Maze Storyline.
-tags: black-maze-story, friday-the-13th, seasonal
+tags: black-maze-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/16BlackMaze.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

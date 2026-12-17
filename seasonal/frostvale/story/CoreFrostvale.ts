@@ -53,6 +53,7 @@ export class CoreFrostvale {
         this.holidayHorror();
         this.frostvalGala();
         this.unsungNecropolis();
+        this.dragonFrostval();
     }
 
     iceCave(): void {
@@ -187,8 +188,13 @@ export class CoreFrostvale {
         Story.killQuest(1513, "alpine", "Wendigo");
 
         // Snow Turning Back!
-        Story.mapItemQuest(1519, "icevolcano", 761, 10);
-        Story.killQuest(1519, "icevolcano", ["Snow Golem", "Dead-ly Ice Elemental"]);
+        if (!Story.questProgression(1519)) {
+            Core.ensureAccept(1519);
+            Core.getMapItem(761, 10, "icevolcano");
+            Core.huntMonster("icevolcano", "Snow Golem", "Snow Golem Melted", 10);
+            Core.huntMonster("icevolcano", "Dead-ly Ice Elemental", "Ice Elemental Melted", 10);
+            Core.ensureComplete(1519);
+        }
 
         // Venom in Your Veins
         Story.killQuest(1520, "icevolcano", "Ice Symbiote");
@@ -233,38 +239,74 @@ export class CoreFrostvale {
         Story.mapItemQuest(2526, "frostdeep", 1587, undefined, { autoCompleteQuest: false });
 
         // Heart of Ice
-        // Item by item: Glacier Core drops from Polar Elemental, Frozen Snowball from Polar Golem
-        // (a monster list is paired by the quest's item order, which put the snowball on the elemental).
         if (!Story.questProgression(2527)) {
             Core.ensureAccept(2527);
-            Core.huntMonster("frostdeep", "Polar Elemental", "Glacier Core", 4, { isTemp: true });
-            Core.huntMonster("frostdeep", "Polar Golem", "Frozen Snowball", 5, { isTemp: true });
+            Core.huntMonster("frostdeep", "Polar Elemental", "Glacier Core", 4);
+            Core.huntMonster("frostdeep", "Polar Golem", "Frozen Snowball", 5);
             Core.ensureComplete(2527);
         }
 
         // Absolute Zero Success
-        Story.killQuest(2528, "frostdeep", ["Polar Golem", "Temple Prowler", "Polar Elemental"]);
+        if (!Story.questProgression(2528)) {
+            Core.ensureAccept(2528);
+            Core.huntMonster("frostdeep", "Polar Golem", "Diamond Snowflake", 6);
+            Core.huntMonster("frostdeep", "Temple Prowler", "IceHeart Amulet", 3);
+            Core.huntMonster("frostdeep", "Polar Elemental", "Frozen Heart", 3);
+            Core.ensureComplete(2528);
+        }
 
         // Dirty Secret
-        Story.killQuest(2529, "frostdeep", ["Temple Prowler", "Polar Mole"]);
+        if (!Story.questProgression(2529)) {
+            Core.ensureAccept(2529);
+            Core.huntMonster("frostdeep", "Temple Prowler", "Frozen Fang", 10);
+            Core.huntMonster("frostdeep", "Polar Mole", "Dirty Claw", 5);
+            Core.ensureComplete(2529);
+        }
 
         // Frozen Venom
-        Story.killQuest(2530, "frostdeep", ["Polar Spider", "Polarwyrm Rider"]);
+        if (!Story.questProgression(2530)) {
+            Core.ensureAccept(2530);
+            Core.huntMonster("frostdeep", "Polar Spider", "Poison Ice Spine", 7);
+            Core.huntMonster("frostdeep", "Polarwyrm Rider", "Tainted Wyrm Scale", 6);
+            Core.ensureComplete(2530);
+        }
 
         // Rune-ing His Plan
         Story.killQuest(2531, "frostdeep", "Ancient Golem");
 
         // Deadly Beauty
-        Story.killQuest(2532, "frostdeep", ["Polar Golem", "Polar Elemental", "Polar Golem"]);
+        if (!Story.questProgression(2532)) {
+            Core.ensureAccept(2532);
+            Core.huntMonster("frostdeep", "Polar Golem", "Frozen Breath", 6);
+            Core.huntMonster("frostdeep", "Polar Golem", "Crystal Snowflake", 10);
+            Core.huntMonster("frostdeep", "Polar Elemental", "Crystalline Spine", 10);
+            Core.ensureComplete(2532);
+        }
 
         // Cold-Hearted Trophies
-        Story.killQuest(2533, "frostdeep", ["Polar Mole", "Temple Prowler", "Temple Prowler"]);
+        if (!Story.questProgression(2533)) {
+            Core.ensureAccept(2533);
+            Core.huntMonster("frostdeep", "Polar Mole", "Frosty Snout", 8);
+            Core.huntMonster("frostdeep", "Temple Prowler", "Frozen Fang", 4);
+            Core.huntMonster("frostdeep", "Temple Prowler", "Frosted Tail", 4);
+            Core.ensureComplete(2533);
+        }
 
         // Warmth in the Cold
-        Story.killQuest(2534, "frostdeep", ["Temple Spider", "Temple Maggot"]);
+        if (!Story.questProgression(2534)) {
+            Core.ensureAccept(2534);
+            Core.huntMonster("frostdeep", "Temple Spider", "Spider Meat", 7);
+            Core.huntMonster("frostdeep", "Temple Maggot", "Maggot Spit", 3);
+            Core.ensureComplete(2534);
+        }
 
         // Icy Prizes
-        Story.killQuest(2535, "frostdeep", ["Temple Prowler", "Temple Maggot"]);
+        if (!Story.questProgression(2535)) {
+            Core.ensureAccept(2535);
+            Core.huntMonster("frostdeep", "Temple Prowler", "Icy Whip", 5);
+            Core.huntMonster("frostdeep", "Temple Maggot", "Poisoned Fang", 5);
+            Core.ensureComplete(2535);
+        }
 
         // Fading Magic - may bug out as its 2 items from 1 mob if the delay doesnt work idfk, doesnt work as a string[] as it gets the sand drop
         if (!Story.questProgression(2536)) {
@@ -275,37 +317,96 @@ export class CoreFrostvale {
         }
 
         // FrostDeep Dwellers
-        Story.killQuest(2537, "frostdeep", ["Polarwyrm Rider", "Polar Mole", "Polar Mole"]);
+        if (!Story.questProgression(2537)) {
+            Core.ensureAccept(2537);
+            Core.huntMonster("frostdeep", "Polarwyrm Rider", "Vestigial Wyrm Toe", 10);
+            Core.huntMonster("frostdeep", "Polar Mole", "Frigid Fur Pelt", 10);
+            Core.huntMonster("frostdeep", "Polar Mole", "Frost Lion Tail", 6);
+            Core.ensureComplete(2537);
+        }
 
         // A Breather
-        Story.killQuest(2538, "frostdeep", ["Polar Mole", "Temple Spider", "Polar Spider"]);
+        if (!Story.questProgression(2538)) {
+            Core.ensureAccept(2538);
+            Core.huntMonster("frostdeep", "Polar Mole", "Frozen Tear", 7);
+            Core.huntMonster("frostdeep", "Temple Spider", "Lion Haunch", 5);
+            Core.huntMonster("frostdeep", "Polar Spider", "Frozen Venom", 5);
+            Core.ensureComplete(2538);
+        }
 
         // Raiders From FrostDeep
-        Story.killQuest(2539, "frostdeep", ["Polar Draconian", "Temple Maggot"]);
+        if (!Story.questProgression(2539)) {
+            Core.ensureAccept(2539);
+            Core.huntMonster("frostdeep", "Polar Draconian", "Deadly Defroster", 3);
+            Core.huntMonster("frostdeep", "Temple Maggot", "Larvae Silk", 3);
+            Core.ensureComplete(2539);
+        }
 
         // 8 Legged Frost Freaks
-        Story.killQuest(2540, "frostdeep", ["Temple Spider", "Polar Spider"]);
+        if (!Story.questProgression(2540)) {
+            Core.ensureAccept(2540);
+            Core.huntMonster("frostdeep", "Temple Spider", "Bucket of Snow Golem", 4);
+            Core.huntMonster("frostdeep", "Polar Spider", "Polar Spider Egg", 6);
+            Core.ensureComplete(2540);
+        }
 
         // Freezing the Stone
-        Story.killQuest(2541, "frostdeep", ["Ancient Golem", "Ancient Golem"]);
+        if (!Story.questProgression(2541)) {
+            Core.ensureAccept(2541);
+            Core.huntMonster("frostdeep", "Ancient Golem", "Ancient Rune", 2);
+            Core.huntMonster("frostdeep", "Ancient Golem", "Ruby Eye", 3);
+            Core.ensureComplete(2541);
+        }
 
         // Can You Feel the Chill Tonight?
-        Story.killQuest(2542, "frostdeep", ["Temple Prowler", "Polar Elemental", "Polar Elemental"]);
+        if (!Story.questProgression(2542)) {
+            Core.ensureAccept(2542);
+            Core.huntMonster("frostdeep", "Temple Prowler", "Prowler Claw", 7);
+            Core.huntMonster("frostdeep", "Polar Elemental", "Frost Breath", 4);
+            Core.huntMonster("frostdeep", "Polar Elemental", "Frigid Femur", 7);
+            Core.ensureComplete(2542);
+        }
 
         // Shrouded in Ice
-        Story.killQuest(2543, "frostdeep", ["Ancient Maggot", "Ancient Maggot"]);
+        if (!Story.questProgression(2543)) {
+            Core.ensureAccept(2543);
+            Core.huntMonster("frostdeep", "Ancient Maggot", "Decayed Silk Shroud", 10);
+            Core.huntMonster("frostdeep", "Ancient Maggot", "Rotten Larva Shell", 9);
+            Core.ensureComplete(2543);
+        }
 
         // Hard Fight for a Cold Truth
-        Story.killQuest(2544, "frostdeep", ["Ancient Prowler", "Ancient Prowler"]);
+        if (!Story.questProgression(2544)) {
+            Core.ensureAccept(2544);
+            Core.huntMonster("frostdeep", "Ancient Prowler", "Scrap of Prowler Fur", 9);
+            Core.huntMonster("frostdeep", "Ancient Prowler", "Prowler Tongue", 5);
+            Core.ensureComplete(2544);
+        }
 
         // Sand and Shardin' Bones
-        Story.killQuest(2545, "frostdeep", ["Ancient Mole", "Ancient Mole"]);
+        if (!Story.questProgression(2545)) {
+            Core.ensureAccept(2545);
+            Core.huntMonster("frostdeep", "Ancient Mole", "Bone Shard", 7);
+            Core.huntMonster("frostdeep", "Ancient Mole", "Hourglass Sand", 6);
+            Core.ensureComplete(2545);
+        }
 
         // Older and Colder
-        Story.killQuest(2546, "frostdeep", ["Ancient Prowler", "Ancient Maggot", "Ancient Mole"]);
+        if (!Story.questProgression(2546)) {
+            Core.ensureAccept(2546);
+            Core.huntMonster("frostdeep", "Ancient Prowler", "Wyrm Dirt", 4);
+            Core.huntMonster("frostdeep", "Ancient Maggot", "Temple Dust Mite", 4);
+            Core.huntMonster("frostdeep", "Ancient Mole", "Dried Blood", 5);
+            Core.ensureComplete(2546);
+        }
 
         // The Sword Of Hope
-        Story.killQuest(2547, "frostdeep", ["Ancient Terror", "Ancient Terror"]);
+        if (!Story.questProgression(2547)) {
+            Core.ensureAccept(2547);
+            Core.huntMonster("frostdeep", "Ancient Terror", "Heart of Darkness", 10);
+            Core.huntMonster("frostdeep", "Ancient Terror", "Heart of Gold", 12);
+            Core.ensureComplete(2547);
+        }
     }
 
     iceRise(): void {
@@ -328,10 +429,22 @@ export class CoreFrostvale {
         Story.killQuest(2578, "icerise", "Polar Golem");
 
         // Uncovering Pages Of The Past
-        Story.killQuest(2579, "icerise", ["Polar Golem", "Arctic DireWolf", "Polar Elemental"]);
+        if (!Story.questProgression(2579)) {
+            Core.ensureAccept(2579);
+            Core.huntMonster("icerise", "Polar Golem", "Page 3", 1);
+            Core.huntMonster("icerise", "Arctic DireWolf", "Page 4", 1);
+            Core.huntMonster("icerise", "Polar Elemental", "Page 2", 1);
+            Core.ensureComplete(2579);
+        }
 
         // We Know Where To Look
-        Story.killQuest(2580, "icerise", ["Arctic DireWolf", "Polar Elemental", "Polar Golem"]);
+        if (!Story.questProgression(2580)) {
+            Core.ensureAccept(2580);
+            Core.huntMonster("icerise", "Arctic DireWolf", "Page 6", 1);
+            Core.huntMonster("icerise", "Polar Elemental", "Page 1", 1);
+            Core.huntMonster("icerise", "Polar Golem", "Page 7", 1);
+            Core.ensureComplete(2580);
+        }
 
         // A Terrible Hiding Place
         Story.killQuest(2581, "icerise", "Arctic DireWolf");
@@ -447,16 +560,13 @@ export class CoreFrostvale {
         Story.preLoad(this.darkwinter);
 
         // Feed the Greed 3217
-        Story.killQuest(3217, "darkwinter", ["Blighted Moglin", "White Stalker", "Blighted Moglin"]);
-        // if (!Story.QuestProgression(3217))
-        // {
-        //     Core.EnsureAccept(3217);
-        //     Core.HuntMonster("darkwinter", "Blighted Moglin", "Frostval Gift", 5);
-        //     Core.HuntMonster("darkwinter", "White Stalker", "Frostval Decoration", 5);
-        //     Core.HuntMonster("darkwinter", "Blighted Moglin", "Frostval Dessert", 5);
-        //     Core.EnsureComplete(3217);
-        // }
-
+        if (!Story.questProgression(3217)) {
+            Core.ensureAccept(3217);
+            Core.huntMonster("darkwinter", "Blighted Moglin", "Frostval Gift", 5);
+            Core.huntMonster("darkwinter", "Blighted Moglin", "Frostval Dessert", 5);
+            Core.huntMonster("darkwinter", "White Stalker", "Frostval Decoration", 5);
+            Core.ensureComplete(3217);
+        }
         // Sleet Samples 3218
         Story.killQuest(3218, "darkwinter", "White Stalker");
 
@@ -821,7 +931,7 @@ export class CoreFrostvale {
     }
 
     frostvalPastPresentandFuture(): void {
-        if (Core.isCompletedBefore(6651) || !Core.isSeasonalMapActive("frostvalperil")) {
+        if (Core.isCompletedBefore(6648) || !Core.isSeasonalMapActive("frostvalperil")) {
             return;
         }
         if (!Core.isCompletedBefore(5617)) {
@@ -855,39 +965,45 @@ export class CoreFrostvale {
         Story.killQuest(6643, "frostvalpresent", "Time Wraith");
 
         // Memory #3 - Echoes - 6644
-        Story.killQuest(6644, "frostvalpresent", ["Echo of Cysero", "Echo of Lim", "Echo of Sora", "Echo of Warlic"]);
+        if (!Story.questProgression(6644)) {
+            Core.ensureAccept(6644);
+            Core.huntMonster("frostvalpresent", "Echo of Cysero", "Echo of Cysero Defeated", 1);
+            Core.huntMonster("frostvalpresent", "Echo of Lim", "Echo of Lim Defeated", 1);
+            Core.huntMonster("frostvalpresent", "Echo of Sora", "Echo of Sora Defeated", 1);
+            Core.huntMonster("frostvalpresent", "Echo of Warlic", "Echo of Warlic Defeated", 1);
+            Core.ensureComplete(6644);
+        }
 
         // Activate the Spacetimebobulator - 6645
         Story.mapItemQuest(6645, "frostvalpresent", 6165);
 
         // Memory #4 - Clear the Snow - 6646
-        Story.mapItemQuest(6646, "frostvalfuture", 6166);
+        Story.mapItemQuest(6646, "frostvalfuture", 6166, 6);
 
         // Memory #4 - Fend off the Fiends - 6647
         Story.killQuest(6647, "frostvalfuture", "Frost Fiend");
 
         // Memory #4 - The Frozen Warlock - 6648
         Story.killQuest(6648, "frostvalfuture", "Wargoth the Frozen");
-
-        // Bring the Cheer! - 6651
-        Story.killQuest(6651, "frostvalfuture", "Wargoth the Frozen");
-        Story.killQuest(6651, "frostvalpresent", "Time Wraith");
-        Story.killQuest(6651, "frostvalnext", "Xanta Claus");
-        Story.killQuest(6651, "frostvalpast", "Ice Master Yeti", { getReward: false });
     }
 
     snowview(): void {
         if (Core.isCompletedBefore(9015) || !Core.isSeasonalMapActive("snowview")) {
             return;
         }
-        if (!Core.isCompletedBefore(6651)) {
+        if (!Core.isCompletedBefore(6648)) {
             this.frostvalPastPresentandFuture();
         }
 
         Story.preLoad(this.snowview);
 
         //Glorified Pest Control (9006)
-        Story.killQuest(9006, "snowview", ["Mountain Owl", "Arctic Fox"]);
+        if (!Story.questProgression(9006)) {
+            Core.ensureAccept(9006);
+            Core.huntMonster("snowview", "Mountain Owl", "Owl Feather Bundle", 7);
+            Core.huntMonster("snowview", "Arctic Fox", "Fox Fur Tuft", 7);
+            Core.ensureComplete(9006);
+        }
 
         //Mingling Sights (9007)
         Story.mapItemQuest(9007, "snowview", [10989, 10990]);
@@ -911,7 +1027,12 @@ export class CoreFrostvale {
         Story.killQuest(9012, "snowview", "Tundra Steed");
 
         //A Gift of Faith (9013)
-        Story.killQuest(9013, "snowview", ["Mountain Owl", "Arctic Fox"]);
+        if (!Story.questProgression(9013)) {
+            Core.ensureAccept(9013);
+            Core.huntMonster("snowview", "Mountain Owl", "Owl Feathers", 7);
+            Core.huntMonster("snowview", "Arctic Fox", "Fox Fur", 7);
+            Core.ensureComplete(9013);
+        }
 
         //Together from Afar (9014)
         Story.mapItemQuest(9014, "snowview", 10995);
@@ -942,8 +1063,13 @@ export class CoreFrostvale {
         Story.mapItemQuest(9019, "snowviewrace", [11011, 11012, 11013]);
 
         //Hiding Cavities (9020)
-        Story.mapItemQuest(9020, "snowviewrace", 11014);
-        Story.killQuest(9020, "snowviewrace", ["Mountain Owl", "Tundra Steed"]);
+        if (!Story.questProgression(9020)) {
+            Core.ensureAccept(9020);
+            Core.getMapItem(11014, 1, "snowviewrace");
+            Core.huntMonster("snowviewrace", "Mountain Owl", "Owl Corralled", 7);
+            Core.huntMonster("snowviewrace", "Tundra Steed", "Horses Corralled", 7);
+            Core.ensureComplete(9020);
+        }
 
         //Cosmic Interference (9021)
         Story.mapItemQuest(9021, "snowviewrace", 11015);
@@ -957,7 +1083,12 @@ export class CoreFrostvale {
         Story.killQuest(9023, "snowviewrace", "Bandit");
 
         //Avalanche of Wings and Feelers (9024)
-        Story.killQuest(9024, "snowviewrace", ["Bandit", "Juvenile Vaderix"]);
+        if (!Story.questProgression(9024)) {
+            Core.ensureAccept(9024);
+            Core.huntMonster("snowviewrace", "Bandit", "Bandits' Sash", 7);
+            Core.huntMonster("snowviewrace", "Juvenile Vaderix", "Vaderix Legs", 7);
+            Core.ensureComplete(9024);
+        }
 
         //Bargain Bin Bounty (9025)
         Story.killQuest(9025, "snowviewrace", "Bandit Fletcher");
@@ -1144,7 +1275,12 @@ export class CoreFrostvale {
         Story.killQuest(9510, "fimbultomb", "Sullied Auberon");
 
         // Caving Hazards 9511
-        Story.killQuest(9511, "fimbultomb", ["Draugr", "Sullied Auberon"]);
+        if (!Story.questProgression(9511)) {
+            Core.ensureAccept(9511);
+            Core.huntMonster("fimbultomb", "Draugr", "Frosted Armor", 6);
+            Core.huntMonster("fimbultomb", "Sullied Auberon", "Bear Claws", 6);
+            Core.ensureComplete(9511);
+        }
 
         // Poetic Ettin 9512
         Story.mapItemQuest(9512, "fimbultomb", 12493);
@@ -1205,8 +1341,11 @@ export class CoreFrostvale {
 
         //MountOtzi's Stones
         if (!Story.questProgression(8439)) {
-            Story.mapItemQuest(8439, "MountOtzi", 9390, 7);
-            Story.killQuest(8439, "MountOtzi", ["Gauden Hound", "Mangled Stag"]);
+            Core.ensureAccept(8439);
+            Core.getMapItem(9390, 7, "MountOtzi");
+            Core.huntMonster("MountOtzi", "Gauden Hound", "Hounds Repelled", 6);
+            Core.huntMonster("MountOtzi", "Mangled Stag", "Mangled Stags Repelled", 6);
+            Core.ensureComplete(8439);
         }
 
         //Faceless Hunters
@@ -1373,20 +1512,20 @@ export class CoreFrostvale {
 
         // 10008 | Sour Notes
         if (!Story.questProgression(10008)) {
-            Core.huntMonsterQuest(
-                10008,
-                ["holidayhorror", UseableMonsters[2], ClassType.Solo],
-                ["holidayhorror", UseableMonsters[3], ClassType.Solo],
-            );
+            Core.equipClass(ClassType.Solo);
+            Core.ensureAccept(10008);
+            Core.huntMonster("holidayhorror", UseableMonsters[2], "Alteon's Shard");
+            Core.huntMonster("holidayhorror", UseableMonsters[3], "Lynaria's Shard");
+            Core.ensureComplete(10008);
         }
 
         // 10009 | Phantom Pain
         if (!Story.questProgression(10009)) {
-            Core.huntMonsterQuest(
-                10009,
-                ["holidayhorror", UseableMonsters[4], ClassType.Solo],
-                ["holidayhorror", UseableMonsters[5], ClassType.Solo],
-            );
+            Core.equipClass(ClassType.Solo);
+            Core.ensureAccept(10009);
+            Core.huntMonster("holidayhorror", UseableMonsters[4], "Brittany's Shard");
+            Core.huntMonster("holidayhorror", UseableMonsters[5], "Brentan's Shard");
+            Core.ensureComplete(10009);
         }
 
         // 10010 | Kleptothermy
@@ -1583,6 +1722,88 @@ export class CoreFrostvale {
         // 10535 | The Right to Choose
         if (!Story.questProgression(10535)) {
             Core.huntMonsterQuest(10535, ["unsungnecropolis", UseableMonsters[8], ClassType.Solo]);
+        }
+    }
+
+    dragonFrostval(): void {
+        if (Core.isCompletedBefore(10983) || !Core.isSeasonalMapActive("dragonfrostval")) {
+            return;
+        }
+
+        Story.preLoad(this.dragonFrostval);
+
+        const UseableMonsters = [
+            "Black Ice Dragon",
+            "Brightfrost Wyvern",
+            "Dark DragonMaster",
+            "DragonMaster Auriga",
+            "Dragonseeker",
+            "Hateful Dracolich",
+            "Ice Dracolich",
+            "Rowdy Baby Dragon",
+        ];
+
+        // 10974 | Wiley Wyverns
+        if (!Story.questProgression(10974)) {
+            Story.killQuest(10974, "dragonfrostval", UseableMonsters[1]);
+            // Caged Wyvern x12
+        }
+
+        // 10975 | Unc Galanoth
+        if (!Story.questProgression(10975)) {
+            Story.mapItemQuest(10975, "dragonfrostval", 16485);
+            Story.killQuest(10975, "dragonfrostval", UseableMonsters[7]);
+            // Baby Dragon Tooth x6
+        }
+
+        // 10976 | Merry Celestimas!
+        if (!Story.questProgression(10976)) {
+            Story.mapItemQuest(10976, "dragonfrostval", 16486, 6);
+        }
+
+        // 10977 | Baby Brawl
+        if (!Story.questProgression(10977)) {
+            Core.ensureAccept(10977);
+            Core.huntMonster("dragonfrostval", UseableMonsters[7], "Drool-soaked Present", 4);
+            Core.huntMonster("dragonfrostval", UseableMonsters[1], "Frostbitten Present", 8);
+            Core.ensureComplete(10977);
+        }
+
+        // 10978 | Dragonless Masters
+        if (!Story.questProgression(10978)) {
+            Story.killQuest(10978, "dragonfrostval", UseableMonsters[2]);
+            // Black Amulet x15
+        }
+
+        // 10979 | A Lonely Frostval
+        if (!Story.questProgression(10979)) {
+            Story.killQuest(10979, "dragonfrostval", UseableMonsters[4]);
+            // Dragon's Keepsake x5
+        }
+
+        // 10980 | Dragonsitting
+        if (!Story.questProgression(10980)) {
+            Story.mapItemQuest(10980, "dragonfrostval", 16487, 4);
+        }
+
+        // 10981 | Blood Runs Cold
+        if (!Story.questProgression(10981)) {
+            Story.killQuest(10981, "dragonfrostval", UseableMonsters[6]);
+            // Poisoned Ice x1
+        }
+
+        // 10982 | Bone and Dragonsbane
+        if (!Story.questProgression(10982)) {
+            Story.killQuest(10982, "dragonfrostval", UseableMonsters[5]);
+            // Poisoned Marrow x1
+        }
+
+        // 10983 | Auriga of the Night Sky
+        if (!Story.questProgression(10983)) {
+            Core.ensureAccept(10983);
+            Core.huntMonster("dragonfrostval", UseableMonsters[0], "Black Ice Dragon Defeated", 2);
+            Core.huntMonster("dragonfrostval", UseableMonsters[3], "Auriga Defeated", 1);
+            Core.ensureComplete(10983);
         }
     }
 }

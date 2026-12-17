@@ -1,7 +1,7 @@
 /*
 name: SpellRaiser Set (Member Only)
 description: This will do the required quest for the SpellRaiser Set.
-tags: spellraiser, member, friday-the-13th, seasonal
+tags: spellraiser, member, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/SpellRaiser[Mem].cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

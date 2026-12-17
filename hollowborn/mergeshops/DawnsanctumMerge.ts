@@ -10,11 +10,13 @@ import { bot, defineScriptOptions, option } from "turu";
 import { CoreAdvanced, type mergeOptionsEnum } from "../../core/CoreAdvanced";
 import { ClassType, Core } from "../../core/CoreBots";
 import { HollowSoul } from "../materials/HollowSoul";
+import { TrygveMerge } from "../../other/mergeshops/TrygveMerge";
 import { CoreHollowbornStory } from "../../story/hollowborn/CoreHollowbornStory";
 
 const Adv = new CoreAdvanced();
 const HBS = new CoreHollowbornStory();
 const HS = new HollowSoul();
+const TM = new TrygveMerge();
 
 export class DawnsanctumMerge {
     // [Can Change] This should only be changed by the author.
@@ -74,6 +76,7 @@ export class DawnsanctumMerge {
                     bot.wait.forPickup(req.name);
                     break;
                 case "Hollowborn Draconian Morph":
+                    Core.equipClass(ClassType.Farm);
                     Core.killMonster("dawnsanctum", "r8", "Left", "Hollowborn Draconian", req.name, undefined, {
                         isTemp: false,
                     });
@@ -86,21 +89,7 @@ export class DawnsanctumMerge {
                 case "Dawn Vindicator Swords":
 
                 case "Dawn Vindicator Soldier":
-                    Core.farmingLogger(req.name, quant);
-                    Core.equipClass(ClassType.Farm);
-                    switch (req.name) {
-                        case "Dawn Vindicator Helm":
-
-                        case "Dawn Vindicator Soldier":
-                            Core.huntMonster("trygve", "Vindicator Recruit", req.name, undefined, { isTemp: false });
-                            break;
-                        case "Dawn Vindicator Sword":
-                            Core.huntMonster("trygve", "Vindicator Soldier", req.name, undefined, { isTemp: false });
-                            break;
-                        case "Dawn Vindicator Swords":
-                            Core.huntMonster("trygve", "Vindicator Recruit", req.name, undefined, { isTemp: false });
-                            break;
-                    }
+                    TM.buyAllMerge(req.name);
                     break;
                 case "Vindicator Priest":
 
@@ -194,6 +183,8 @@ export class DawnsanctumMerge {
             Core.cancelRegisteredQuests();
         };
         const GraceOrb = (quant: number): void => {
+            if (Core.checkInventory("Grace Orb", quant)) return;
+
             Core.farmingLogger("Grace Orb", quant);
             Core.equipClass(ClassType.Farm);
             Core.registerQuests(9291);

@@ -1,7 +1,7 @@
 /*
 name: Sleezter Story
 description: This will finish the Sleezter story.
-tags: sleezter-story, friday-the-13th, seasonal
+tags: sleezter-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/05Sleezter.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

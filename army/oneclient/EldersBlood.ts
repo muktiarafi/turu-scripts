@@ -31,10 +31,7 @@ export class ArmyEldersBlood {
 export default function main(): void {
     Core.setOptions();
 
-    // EldersBlood();
-    bot.log(
-        'OneClient scripts area bit fucked, and i just cant fix the "not logging into full server" issue.. so they will be disabled -- please use the normal varients of the scripts.',
-    );
+    new ArmyEldersBlood().eldersBlood();
 
     Core.setOptions(false);
 }

@@ -9,12 +9,13 @@ Turu (its tests import every script), but most have not run in game yet. A file 
 is `// Converted by tools/cs2ts, not yet read through by hand` is a draft nobody has reviewed;
 the others were fixed by hand. Deliberate C# bug fixes are marked `C#` in the code.
 
-The ports follow auqw/Scripts up to `602a35bd5` (2026-11-18). The first port came from `d445a16ec`
-(2026-10-28); a batch on 2026-11-11 ported the C# changes up to `c8c9cdbd3`, and the next every
-change from there to `602a35bd5` (new scripts, a rename it had missed, edits to ported files, and
-`Skills/AdvancedSkills.json`, which Turu ships as `bot/assets/AdvancedSkills.json`). To catch up
-again, start from that commit:
-`git -C ../Scripts diff --name-status -M 602a35bd5..origin/Skua`.
+The ports follow auqw/Scripts up to `852960eaf` (2026-12-16). The first port came from `d445a16ec`
+(2026-10-28); a batch on 2026-11-11 ported the C# changes up to `c8c9cdbd3`, the next every
+change from there to `602a35bd5` (2026-11-18: new scripts, a rename it had missed, edits to ported
+files, and `Skills/AdvancedSkills.json`, which Turu ships as `bot/assets/AdvancedSkills.json`), and
+the next from there to `852960eaf` (12 new seasonal scripts and edits to ported files; the skill
+sets didn't change). To catch up again, start from that commit:
+`git -C ../Scripts diff --name-status -M 852960eaf..origin/Skua`.
 
 ## Contents
 
@@ -135,6 +136,11 @@ What the main libraries cover and what they don't yet, plus the hand ports other
 | `other/various/Potions.ts` | Port of `Other/Various/Potions.cs`. Its options are declared in `scriptOptions` and edited in Scripts > Edit Script Options. |
 | `other/farmjoekits/0FarmerJoeDoAll.ts` | Port of `Other/FarmJoeKits/0FarmerJoeDoAll.cs`: the level 1 to 100 progression. `CoreFarmerJoe.ts` next to it holds the steps and the options; the rest of its tree is listed under [FarmerJoe](#farmerjoe). |
 
+`Core.setOptions()` ends with `Core.claimMail()` (C# `ClaimMail`, December 2026): every script start
+reads the mailbox and claims the attachments not claimed yet. `Core.huntMonsterQuest` doesn't port
+C#'s `RequirementsInQuestDataOrder`: Turu's engine already lists a quest's requirements in the order
+of the quest data.
+
 ## cs2ts
 
 `tools/cs2ts` turns a C# script into a first draft of its port, following the [conventions](#conventions) above.
@@ -246,6 +252,9 @@ C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 - `CoreMemet.zorbasPalace` passes quests 7476 and 7481 (done earlier in the chain) for the last
   three quests, 7482 to 7484, so `QuestProgression` skips them: Memet, the Lem-or and Zorba are
   never done, and the 7484 check at the top never lets the saga count as done.
+- `EtherstormWastes` hunts 8 Sulfuric Cores (quest 1532) and 12 Aqua Vitae (1619) since December
+  2026, where the C# repo's own `QuestData.json` asks for 10 and 15; the port reads the amounts from
+  the quest.
 
 Kept as C# has them: a saga's completion check that names a quest the method doesn't do
 (`SkyGuardSaga.chaosGuard` checks 2488, "Defeat Ultra Exos"), or one before a members-only tail
@@ -303,6 +312,9 @@ C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
   `MawOfTheVoid` `return` from their reward loop at the first reward you own, so the rest were
   never farmed.
 
+Since December 2026 `CoreNSOD.retrieveVoidAuras` relogs after 1000 rounds without enough Void Auras
+(C#'s `MaxFarmIterations`).
+
 Differs from C# where Turu can't do the same: `Grimgaol` keeps its personal best for the session
 (scripts can't write files; C# appends to `GrimGaolRunTimes.txt`), and its IoDA class names are
 getters (C# reads the inventory when the class is made, which here is at load, before the game
@@ -321,6 +333,13 @@ method share a name in TS: the field is `badgeName`), `TrobbolierPet[mem]` (`Str
 `TreasuresOfAotearoa`, `HeadlessHorsemanGear`, `TwillyTreasurePile`, `Mockingbird`,
 `VanquishTheBetrayers`. CoreBots gained `playerAFK` (`GoldenTicket` listens to `playerAFK` with it).
 
+Added in December 2026, converted with cs2ts and read through against the C#:
+`AprilFools2019WarMergeShop`, `Pal9001`, `EbilCorpIB`, `EbilcorpIBShop`, `DeadRingerMaster`,
+`PurgatorioCharade`, `CelestimasMarketShop`, `Nanurluk`, `NanurklurkShop`, `29DragonFrostval`,
+`22CryptFeast` and `CryptFeastShop`, with `CoreFrostvale.dragonFrostval` and
+`CoreHarvestDay.cryptFeast`. Their quests from 10896 on aren't in the C# repo's `QuestData.json`, so
+their IDs and item names are unchecked.
+
 C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 
 - `HeadlessHorsemanGear` jumps to an earlier quest's steps with `goto case`, which runs them with
@@ -329,8 +348,11 @@ C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 - `Mockingbird` and `VanquishTheBetrayers` `return` from their reward loop at the first reward you
   own, so the rest were never farmed.
 - `TwillyTreasurePile` declares its kill counter inside the loop, so it never banks every 5 kills.
-- `CoreHarvestDay.CharityFeast` runs quests 10941 and 10946 without a `QuestProgression` check, so
-  a run started after either was done tried them again; they are skipped once done, as the others.
+- `CoreHarvestDay.CryptFeast` jumps to the cell of quest 10952 before it joins the map, hunts 113
+  Scarred Bones for it (probably 13; the port reads the amount from the quest), and completes 10953
+  once more on every start.
+- `EbilCorpIB` gets the two items of quest 10965 with `MapItemQuest`, which completes the quest
+  itself, and completes it again after; it gets both items and completes it once.
 
 ### Other
 
@@ -361,10 +383,12 @@ when asked).
 
 C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 
-- `CelestialStarMageSet`, `GrimDarkSet` and `SecurityPlushiesQuestReward` `return` from their
+- `CelestialStarMageSet` and `SecurityPlushiesQuestReward` `return` from their
   reward loop at the first reward you own, so the rest were never farmed.
 - `FlamesofLove` assigns the quest's reward items to a `string[]` (it doesn't compile); it uses
   their names.
+- `ScionofFlames` hunts "Melano Flicker" for the Steel Ingot quests (10357, 10358), which the C#
+  repo's quest data calls "Maleno Flicker"; the port takes the name from the quest.
 
 Turu now accepts `%` in an options file name (the `1%Capes`-style storages of `OnePercentDrops`).
 
@@ -410,7 +434,9 @@ the engine's `bot.army` (`bot/src/api/army.rs`) stands in:
 - `doForAll` (the one-client scripts that log in each account in turn) goes through the accounts
   of Army > Accounts (`bot.army.accounts()`) and logs in with `bot.army.login(username)`, which
   reads the password from the system keychain; scripts never see it (C# reads the passwords
-  from Skua Manager's settings). An account without a saved password is skipped.
+  from Skua Manager's settings). An account without a saved password is skipped. Each switch
+  refreshes the server list and tries up to three online servers with room (Twilly or Twig
+  first, as in C#; it logs in once for the password and again in the relogin); when none works, or the account doesn't load, the script ends.
 - `getRoomNr` is `bot.army.roomNumber()`: C#'s hash of the machine name, user name and hour,
   with the data folder in place of the machine name.
 - `Bot.Map.TryGetPlayer` / `PlayerExists` are `bot.map.getPlayer(name)` / `playerExists(name)`
@@ -437,8 +463,8 @@ GUID). `CoreEngine.Boot` starts the class's saved rotation instead of the engine
 Ported (cs2ts, then by hand): `CoreArmyLite`, `ArmySpiritOrbs`, `ArmyLR`, `TouchMass`,
 `ArmyLeveling`, `ArmyLichWarGoldXp[Mem]`, `ArmyPrismatas`, `ArmySevenCirclesWar`, `ArmyWarMap`,
 the one-client scripts (`AccsForAll`, `AllBankAllItems`, `AllDailies`, `AllRankAllClasses`,
-`EldersBlood`, `WheelOfDoom`, `TagAllAccounts`; C# disables them all in `ScriptMain`, and so do
-the ports) and `seasonal/frostvale/CheckForDonatedACs` (its two log files are `bot.army` logs).
+`EldersBlood`, `WheelOfDoom`, `TagAllAccounts`; C# had them disabled in `ScriptMain` until December
+2026) and `seasonal/frostvale/CheckForDonatedACs` (its two log files are `bot.army` logs).
 `TagAllAccounts` logs a skip for C#'s `AutoAddTags` (scripts can't edit Army > Accounts).
 
 On the Ultras' engines (cs2ts drafts, fixed until they type-check): `ArmyFarmVoidAuras`
@@ -473,7 +499,7 @@ Skipped, and why:
 |---|---|
 | `Butlerv3`, `Butlerv4/Butlerv4` | Old Butler versions; Turu has Butler built in (Plugins > Butler). v4 also talks to a leader plugin over TCP. |
 | `Butlerv4/DownloadDLL` | Downloads a plugin DLL into Skua's folder (HTTP, files). |
-| `ForDevelopers/*` (`CaseStorage`, `GenerateQuestFilesv4`, `GeneratorHelpers/*`, `MergeTemplateHelperV2`, `MergeTemplateHelperV3`, `ScriptMainCleaner`, `ShopAcheivmentandIOGrabber`, `SummarizeStatistics`, `UpdateTags`, `WeeklyReleaseGeneratorV2`, `WeeklyReleaseGeneratorV3`) | Developer and generator tools: they write scripts and data files or read the scripts folder. |
+| `ForDevelopers/*` (`CaseStorage`, `GenerateQuestFilesv4`, `GeneratorHelpers/*`, `MergeTemplateHelperV3`, `ScriptMainCleaner`, `ShopAcheivmentandIOGrabber`, `SummarizeStatistics`, `UpdateTags`, `WeeklyReleaseGeneratorV3`) | Developer and generator tools: they write scripts and data files or read the scripts folder. |
 | `GenerateQueuedScript` | A generator: writes a script file, with file dialogs. |
 | `BestGearAttemptX` | A developer test of CoreBots' `EquipBestItemsForMeta`. |
 | `FindBestPing` | Pings the servers with System.Net, which scripts don't have. |

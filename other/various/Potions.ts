@@ -36,7 +36,7 @@ export const scriptOptions = defineScriptOptions(
             "Buy Reagents?",
             "Use gold to buy the reagents for the Potions [this takes ALOT of gold.].",
         ),
-        option.int("PotionQuant", "Potion Quantity", "Desired stack amount [max - 300]", 0),
+        option.int("PotionQuant", "Potion Quantity", "Desired stack amount [1-300]", 0),
         option.bool("MaxAll", "Max all Potions within the script.", "as the name says"),
 
         Core.skipOptions,
@@ -127,9 +127,15 @@ export default function main(): void {
 
     Core.setOptions();
 
+    const potionQuant = bot.config.get<boolean>("MaxAll") ? 300 : bot.config.get<number>("PotionQuant");
+    if (!(potionQuant >= 1 && potionQuant <= 300)) {
+        Core.logger("Enter a Potion Quantity from 1 to 300.", undefined, { messageBox: true, stopBot: true });
+        return;
+    }
+
     // With MaxAll the list is allPotions, the same as the default
     needYourStrongestPotions({
-        quant: bot.config.get<boolean>("MaxAll") ? 300 : bot.config.get<number>("PotionQuant"),
+        quant: potionQuant,
         buyReagents: bot.config.get<boolean>("BuyReagents"),
     });
 

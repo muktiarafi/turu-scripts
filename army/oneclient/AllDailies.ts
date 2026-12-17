@@ -46,10 +46,7 @@ export const scriptOptions = defineScriptOptions(
 export default function main(): void {
     Core.setOptions();
 
-    // CheckACs();
-    bot.log(
-        'OneClient scripts area bit fucked, and i just cant fix the "not logging into full server" issue.. so they will be disabled -- please use the normal varients of the scripts.',
-    );
+    new ArmyAllDailies().checkACs();
 
     Core.setOptions(false);
 }

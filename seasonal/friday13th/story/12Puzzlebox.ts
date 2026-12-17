@@ -1,7 +1,7 @@
 /*
 name: Puzzlebox Story
 description: This will finish the Puzzlebox Storyline.
-tags: puzzlebox-story, friday-the-13th, seasonal
+tags: puzzlebox-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/12Puzzlebox.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

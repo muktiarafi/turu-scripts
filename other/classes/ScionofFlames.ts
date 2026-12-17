@@ -143,11 +143,15 @@ export class ScionofFlames {
                 }
                 Core.cancelRegisteredQuests();
                 break;
-            case "Steel Ingot":
-                Core.registerQuests(Core.isMember ? 10358 : 10357);
+            case "Steel Ingot": {
+                const ingotQuest = Core.isMember ? 10358 : 10357;
+                // The flicker's name, as the quest has it: C# says "Melano Flicker", its quest data "Maleno".
+                const flicker =
+                    Core.ensureLoad(ingotQuest).requirements.find((x) => x.id === 94899)?.name ?? "Maleno Flicker";
+                Core.registerQuests(ingotQuest);
                 while (!bot.shouldExit && !Core.checkInventory(item, quant)) {
                     Core.equipClass(ClassType.Solo);
-                    Core.huntMonster("thelimacity", "Flame of Maleno", "Maleno Flicker");
+                    Core.huntMonster("thelimacity", "Flame of Maleno", flicker);
                     Core.huntMonster("thelimacity", "Maleno Elemental", "Elemental Ferrum", 3);
 
                     Core.equipClass(ClassType.Farm);
@@ -156,13 +160,14 @@ export class ScionofFlames {
                 }
                 Core.cancelRegisteredQuests();
                 break;
+            }
             case "Aiwass Diamond":
                 Core.equipClass(ClassType.Farm);
                 Core.registerQuests(Core.isMember ? 10387 : 10385);
                 while (!bot.shouldExit && !Core.checkInventory(item, quant)) {
-                    Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth", 1, { isTemp: false });
-                    Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur", 1, { isTemp: false });
-                    Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream", 1, { isTemp: false });
+                    Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth");
+                    Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur");
+                    Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream");
                 }
                 Core.cancelRegisteredQuests();
                 break;

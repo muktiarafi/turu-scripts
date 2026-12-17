@@ -48,9 +48,9 @@ export class AiwassBlessingsMerge {
                     Core.equipClass(ClassType.Farm);
                     Core.registerQuests(questID);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth", 1, { isTemp: false });
-                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur", 1, { isTemp: false });
-                        Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream", 1, { isTemp: false });
+                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth");
+                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur");
+                        Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream");
                     }
                     Core.cancelRegisteredQuests();
                     break;

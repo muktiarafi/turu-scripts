@@ -31,7 +31,7 @@ export class TagAll {
                 "Tag All",
             );
             // C# CoreBots.AutoAddTags writes tags to Skua Manager's account list; Turu's scripts
-            // can't edit Army > Accounts, so this is skipped (C# disables the script anyway).
+            // can't edit Army > Accounts, so this is skipped.
             Core.logger("Adding account tags isn't available in Turu, skipping.", "Tag All");
             Core.logger(`Tags for ${bot.player.username}, finished!`, "Tag All");
             i++;
@@ -42,10 +42,7 @@ export class TagAll {
 export default function main(): void {
     Core.setOptions();
 
-    bot.log(
-        'OneClient scripts area bit fucked, and i just cant fix the "not logging into full server" issue.. so they will be disabled -- please use the normal varients of the scripts.',
-    );
-    // DoTheThing();
+    new TagAll().doTheThing();
 
     Core.setOptions(false);
 }

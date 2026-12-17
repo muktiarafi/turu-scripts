@@ -1,7 +1,7 @@
 /*
 name: Valarian's Merge
 description: This will get all or selected items on this merge shop.
-tags: valarians-merge, friday-the-13th, seasonal
+tags: valarians-merge, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/MergeShops/ValariansMerge.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

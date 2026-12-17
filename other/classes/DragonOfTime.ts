@@ -53,7 +53,7 @@ export class DragonOfTime {
 
             Farm.loremasterREP(4);
 
-            Core.buyItem("librarium", 651, "Myths of Lore");
+            Adv.buyItem("librarium", 651, "Myths of Lore");
 
             Core.killMonster("timelibrary", "FrameAQ", "Left", "*", "Historia Page", 100, { isTemp: false });
 

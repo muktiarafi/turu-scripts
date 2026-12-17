@@ -61,14 +61,14 @@ export class MidnightZoneMerge {
                 case "Water Elf Pearl":
                     Core.farmingLogger(req.name, quant);
                     Core.equipClass(ClassType.Solo);
-                    Core.registerQuests(9302);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
+                        Core.ensureAccept(9302);
                         Core.huntMonster("midnightzone", "Sparagmos", "Memory Card", undefined, { log: false });
                         Core.huntMonster("midnightzone", "Shadow Viscera", "Fleshy Shadows", 8, { log: false });
-                        Core.huntMonster("midnightzone", "Venerated Wraith", undefined, undefined, { log: false });
+                        Core.huntMonster("midnightzone", "Venerated Wraith", "Wraith Memento", 8, { log: false });
+                        Core.ensureComplete(9302);
                         bot.wait.forPickup(req.name);
                     }
-                    Core.cancelRegisteredQuests();
                     break;
             }
         };

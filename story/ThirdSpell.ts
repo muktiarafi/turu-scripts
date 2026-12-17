@@ -86,6 +86,7 @@ export class ThirdSpell {
                     break;
 
                 case 4491: // 4491|Mother Knows The Sun
+                    Core.addDrop("Heart of the Sun");
                     Core.huntMonster("thirdspell", "Solar Incarnation ", "Heart of the Sun Received");
                     break;
 
@@ -94,6 +95,7 @@ export class ThirdSpell {
                     break;
 
                 case 4493: // 4493|See the Hero Run
+                    this.heartoftheSun();
                     Core.getMapItem(3677, 1, "thirdspell");
                     break;
             }

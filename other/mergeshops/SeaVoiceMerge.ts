@@ -74,15 +74,17 @@ export class SeaVoiceMerge {
                     break;
                 case "Dark Elf Pearl":
                     Core.farmingLogger(req.name, quant);
-                    Core.registerQuests(9339);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
+                        Core.ensureAccept(9339);
                         Core.equipClass(ClassType.Solo);
                         Core.huntMonster("trenchobserve", "Lady Noelle", "Noelle's Brooch", undefined, { log: false });
                         Core.huntMonster("trenchobserve", "Sea Spirit", "Green Sea Jelly", 2, { log: false });
-                        Core.huntMonster("trenchobserve", "Necro Adipocere", undefined, undefined, { log: false });
+                        Core.huntMonster("trenchobserve", "Necro Adipocere", "Elf Adipocere", undefined, {
+                            log: false,
+                        });
+                        Core.ensureComplete(9339);
                         bot.wait.forPickup(req.name);
                     }
-                    Core.cancelRegisteredQuests();
                     break;
                 case "Water Elf Pearl":
                     Core.farmingLogger(req.name, quant);

@@ -1,7 +1,7 @@
 /*
 name: Trobbolier Pet (Member Only)
 description: This will finish the required quest to obtain all of the Trobbolier Pets.
-tags: trobbolier-pet, member, friday-the-13th, seasonal
+tags: trobbolier-pet, member, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/TrobbolierPet[mem].cs.
 

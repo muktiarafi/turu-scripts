@@ -464,7 +464,8 @@ export class AllClasses {
         // Classes that Cost ACs / AC badges:
         this.checkAndExecute("LightCaster", () => LC.getLC(rankUpClass));
         // LC gets LM at the same time
-        this.checkAndExecute("Exalted Soul Cleaver", () => ESC.getClass(rankUpClass));
+        if (bot.config!.get<boolean>("DoLegion"))
+            this.checkAndExecute("Exalted Soul Cleaver", () => ESC.getClass(rankUpClass));
 
         // Classes that require an army or are just to damn hard to solo,
         // these scripts will more then likely just return when they cant farm an item:

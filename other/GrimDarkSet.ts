@@ -27,7 +27,6 @@ export class GrimDarkSet {
 
         for (const Reward of RewardOptions) {
             if (Core.checkInventory(Reward.name, undefined, { toInv: false })) {
-                // C# returns here, so the rewards after the first one you own were never farmed.
                 continue;
             }
             Core.farmingLogger(Reward.name, 1);

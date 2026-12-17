@@ -91,10 +91,8 @@ export class J6Saga {
         //Fuel For Flight
         if (!Story.questProgression(2831)) {
             Core.ensureAccept(2831);
-            bot.quests.updateQuest(811);
             Core.huntMonster("sandsea", "Cactus Creeper", "Cactus Creeper Oil", 3);
             Core.killMonster("cloister", "r2", "Right", "*", "Acornent Oil", 3);
-            bot.quests.updateQuest(1176);
             Core.killMonster("moonyardb", "r4", "Left", "*", "Robo Dog Oil", 3);
             Core.killMonster("farm", "Crop1", "Left", "*", "Scarecrow Canola Oil", 3);
             Core.ensureComplete(2831);

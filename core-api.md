@@ -55,7 +55,7 @@ import { Core } from "../core/CoreBots";  // the one instance: never `new CoreBo
 - `Core.killMonster(map: string, cell: string, pad: string, monsterMapId: number, item?: string | number | null, quant?: number, options?: KillOptions): void`: C# `KillMonster(map, cell, pad, int MonsterMapID, ...)`: kills the monsters with that map ID (once, or until you have `quant` of `item`, a name or an item ID).
 - `Core.huntMonster(map: string, monster: string, item: string | null = null, quant = 1, options: KillOptions = {}): void`: Joins a map and hunts for the monster (jumping to its cell).
 - `Core.huntMonsterMulti(map: string, monster: string, items: readonly (readonly [item: string, quant: number, isTemp: boolean])[], options: { log?: boolean; publicRoom?: boolean } = {}): void`: Hunts a monster for several items, each with its own temp flag: `Core.huntMonsterMulti("map", "Monster", [["Item A", 10, true], ["Item B", 1, false]])`.
-- `Core.huntMonsterMapID(map: string, monsterMapId: number, item: string | null = null, quant = 1, options: KillOptions & { pad?: string } = {}): void`: Kills a monster by its map ID (once, or until you have `quant` of `item`).
+- `Core.huntMonsterMapID(map: string, monsterMapId: number, item: string | null = null, quant = 1, options: KillOptions & { pad?: string } = {}): void`: Kills a monster by its map ID (once, or until you have `quant` of `item`), waiting for it to respawn while it's dead.
 - `Core.huntMonsterQuest(questId: number, mapName?: string | null, monsterName?: string | null): void`: Hunts the monsters for each requirement of a quest (skipping those you already have), then turns it in.
 - `Core.huntMonsterQuest(questId: number, ...mapMonsterClassPairs: HuntPair[]): void`
 - `Core.huntMonsterQuestPairs(questId: number, log: boolean, mapMonsterClassPairs: HuntPair[]): void`: C# `HuntMonsterQuest(int questId, bool log, params (string, string, ClassType)[])`: hunts each missing requirement with the matching entry's map, monster and class, then turns it in.
@@ -136,6 +136,7 @@ import { Core } from "../core/CoreBots";  // the one instance: never `new CoreBo
 - `Core.cboInt(name: string): number | null`: C# `CBOInt`: the number of a CoreBots Options key, or null when not set or not a number.
 - `Core.cboBool(name: string): boolean | null`: C# `CBOBool`: true/false when set ("True" is true), null when not set.
 - `Core.oneTimeMessage(internalName: string, message: string, _messageBox = true, _forcedMessageBox = false, _yesAndNo = false): boolean`: Logs a message once per script run (C# keeps a OneTimeMessages.txt file; Turu keeps it in memory).
+- `Core.claimMail(): void`: Loads your mailbox and claims every mail's unclaimed attachments (C# `ClaimMail`).
 
 Properties:
 

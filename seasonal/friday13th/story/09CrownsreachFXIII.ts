@@ -1,7 +1,7 @@
 /*
 name: Crownsreach FXIII Story
 description: This will finish the Crownsreach FXIII Storyline.
-tags: crownsreach-fxiii-story, friday-the-13th, seasonal
+tags: crownsreach-fxiii-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/09CrownsreachFXIII.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

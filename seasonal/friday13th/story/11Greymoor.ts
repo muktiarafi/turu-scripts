@@ -1,7 +1,7 @@
 /*
 name: Greymoor Story
 description: This will finish the Greymoor Storyline.
-tags: greymoor-story, friday-the-13th, seasonal
+tags: greymoor-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/11Greymoor.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

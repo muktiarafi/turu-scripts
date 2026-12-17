@@ -19,6 +19,17 @@ const CQ = new ChillysQuest();
 const Daily = new CoreDailies();
 const Farm = new CoreFarms();
 
+/**
+ * The AC amount of the server's donation line. Its exact wording is unverified, so lines that
+ * don't match are logged.
+ */
+const donationRegex = /([\d,]+)\s+AdventureCoins\s+from other players/i;
+
+/** The name of a log entry ("name:total"). */
+const nameOf = (entry: string): string => entry.split(":")[0];
+/** The total of a log entry ("name:total"), 0 when it has none. */
+const totalOf = (entry: string): number => parseInt(entry.split(":").at(-1)!) || 0;
+
 export class CheckForDonatedACs {
     private readonly months: Map<string, number> = new Map([
         ["Jan", 1],
@@ -37,31 +48,29 @@ export class CheckForDonatedACs {
 
     checkACs(): void {
         const ACsListener = (packet: EventMap["extensionPacket"]): void => {
-            const type = packet["params"].type;
-            const data = packet["params"].dataObj;
-            if (type != null && type === "str") {
-                const cmd = data[0];
-                switch (cmd) {
-                    case "server": {
-                        if (data[2] == null) {
-                            break;
-                        }
-                        const text = String(data[2]);
-                        if (text.includes("AdventureCoins from other players. Happy Frostval!")) {
-                            const ac = parseInt(text.split(" ")[2]);
-                            Core.logger(`${Core.username()} has received ${ac} ACs!`);
-                            const acLog =
-                                parseInt(
-                                    (oldACs.find((x) => x.startsWith(Core.username())) ?? "a:0").split(":").at(-1)!,
-                                ) + ac;
+            const data = packet.params.dataObj;
+            if (packet.params.type !== "str" || data?.[0] !== "server" || data[2] == null) return;
 
-                            ACs.push(`${Core.username()}: +${ac} (received ${acLog} ACs total)`);
-                            newACs.push(`${Core.username()}:${acLog}`);
-                        }
-                        break;
-                    }
-                }
+            const text = String(data[2]);
+            if (!text.toLowerCase().includes("from other players")) return;
+
+            const user = Core.username();
+            const match = donationRegex.exec(text);
+            if (!match) {
+                Core.logger(`Could not parse donation line for ${user}: ${text}`);
+                return;
             }
+            const ac = parseInt(match[1].replaceAll(",", ""));
+
+            // Build on this run's total if the account already has one, otherwise on the stored total
+            const previous = newACs.find((x) => nameOf(x) === user) ?? oldACs.find((x) => nameOf(x) === user);
+            const acLog = (previous === undefined ? 0 : totalOf(previous)) + ac;
+
+            // One entry per account, so the "accounts received" count stays accurate
+            newACs = newACs.filter((x) => nameOf(x) !== user);
+            newACs.push(`${user}:${acLog}`);
+            ACs.push(`${user}: +${ac} (received ${acLog} ACs total)`);
+            Core.logger(`${user} has received ${ac} ACs!`);
         };
         Core.oneTimeMessage(
             "Donated ACs Checker",
@@ -79,7 +88,7 @@ export class CheckForDonatedACs {
         const firstTimeTotal = bot.army.readLog(totalACsLogPath).length === 0;
         const ACs: string[] = [];
         let oldACs: string[] = [];
-        const newACs: string[] = [];
+        let newACs: string[] = [];
         const warnings: string[] = [];
         let totalACsLog: string[] = [];
         let TotalAcsChecked = 0;
@@ -89,7 +98,8 @@ export class CheckForDonatedACs {
         }
 
         if (!firstTimeTotal) {
-            totalACsLog = bot.army.readLog(totalACsLogPath);
+            // Without last run's grand total, or they pile up across runs
+            totalACsLog = bot.army.readLog(totalACsLogPath).filter((x) => !/^\s*\d+\s*$/.test(x));
         }
 
         bot.events.on("extensionPacket", ACsListener);
@@ -115,6 +125,8 @@ export class CheckForDonatedACs {
             // Level 30
             Farm.experience(30);
 
+            const user = Core.username();
+
             // Two week old account
             // C# reads the JSON text and drops its quotes; bot.flash.get returns the string itself.
             const _output = String(bot.flash.get("world.myAvatar.objData.dCreated"));
@@ -130,51 +142,42 @@ export class CheckForDonatedACs {
             ).getTime();
             const accountAgeInDays = (Date.now() - creationDate) / 86400000;
             if (accountAgeInDays < 14) {
-                Core.logger(`Account too young: ${Core.username()} (${accountAgeInDays}/14 days) - Skipping`);
-                warnings.push(`- ${Core.username()}: account is too young (${accountAgeInDays}/14 days)`);
+                Core.logger(`Account too young: ${user} (${accountAgeInDays.toFixed(1)}/14 days) - Skipping`);
+                warnings.push(`- ${user}: account is too young (${accountAgeInDays.toFixed(1)}/14 days)`);
                 continue;
             }
 
             // Verified Email
-            if (bot.flash.callGameFunction<boolean>("world.myAvatar.isEmailVerified")) {
-                //Edit for future years quests vv <- No need to edit now, just edit the quest ID in ChillysParticipation.cs
-                // Participation Quest (*previous years*: 9988, 10510)
-
-                CQ.chillysParticipation(10510);
-
-                // Log total ACs owned
-                const username = bot.player.username;
-                const totalACs = parseInt(String(bot.flash.get("world.myAvatar.objData.intCoins")!));
-                Core.logger(`${username}; ACs:${totalACs}`);
-
-                // Update total ACs log
-                const JoinedLegion = Core.isCompletedBefore(793, false);
-                // Check if they *could* join the Legion (1200+ ACs) only if they haven't joined yet.
-                const canJoinLegion = !JoinedLegion && totalACs > 1200;
-
-                const logEntry =
-                    `${username}:${totalACs}: ` +
-                    `| JoinedLegion: ${JoinedLegion ? "YES" : canJoinLegion ? "CAN JOIN" : "NO"} ` +
-                    `| Legion Rev. Owned: ${Core.checkInventory(["Legion Revenant", "Legion Revenant (IoDA)"], undefined, { any: true })}`;
-                TotalAcsChecked += totalACs;
-
-                // Replace old entry if exists, otherwise add new
-                const existingIndex = totalACsLog.findIndex((x) => x.startsWith(username + ":"));
-                if (existingIndex >= 0) {
-                    totalACsLog[existingIndex] = logEntry;
-                } else {
-                    totalACsLog.push(logEntry);
-                }
-
-                // Save immediately after each account (only updates the specific player)
-                bot.army.writeLog(totalACsLogPath, totalACsLog);
-            } else {
-                Core.logger(`Unverified Email: ${Core.username()} - Skipping`);
-                warnings.push(
-                    `- ${Core.username()}: email is unverified (${bot.flash.get<string>("world.myAvatar.objData.strEmail") /* C# strips the JSON quotes with [1..^1] */})`,
-                );
+            if (!bot.flash.callGameFunction<boolean>("world.myAvatar.isEmailVerified")) {
+                const email = bot.flash.get<string>("world.myAvatar.objData.strEmail") ?? "unknown";
+                Core.logger(`Unverified Email: ${user} - Skipping`);
+                warnings.push(`- ${user}: email is unverified (${email})`);
                 continue;
             }
+
+            // Participation Quest: ChillysParticipation.ts has this year's ID.
+            CQ.chillysParticipation();
+
+            // Log total ACs owned
+            const totalACs = parseInt(String(bot.flash.get("world.myAvatar.objData.intCoins"))) || 0;
+            Core.logger(`${user}; ACs:${totalACs}`);
+
+            // Check if they *could* join the Legion (1200+ ACs) only if they haven't joined yet.
+            const joinedLegion = Core.isCompletedBefore(793, false);
+            const canJoinLegion = !joinedLegion && totalACs > 1200;
+            const logEntry =
+                `${user}:${totalACs}: ` +
+                `| JoinedLegion: ${joinedLegion ? "YES" : canJoinLegion ? "CAN JOIN" : "NO"} ` +
+                `| Legion Rev. Owned: ${Core.checkInventory(["Legion Revenant", "Legion Revenant (IoDA)"], undefined, { any: true })}`;
+            TotalAcsChecked += totalACs;
+
+            // Replace old entry if exists, otherwise add new
+            const existingIndex = totalACsLog.findIndex((x) => x.startsWith(`${user}:`));
+            if (existingIndex >= 0) totalACsLog[existingIndex] = logEntry;
+            else totalACsLog.push(logEntry);
+
+            // Save after each account so progress survives a crash or stop
+            bot.army.writeLog(totalACsLogPath, totalACsLog);
         }
         totalACsLog.push(`${TotalAcsChecked}`);
         bot.events.off("extensionPacket", ACsListener);
@@ -182,8 +185,8 @@ export class CheckForDonatedACs {
         const writeACs: string[] = [];
         writeACs.push(...newACs);
         for (const p of oldACs) {
-            const name = p.split(":")[0];
-            if (!writeACs.some((x) => x.startsWith(name))) {
+            const name = nameOf(p);
+            if (!writeACs.some((x) => nameOf(x) === name)) {
                 writeACs.push(p);
             }
         }
@@ -192,13 +195,13 @@ export class CheckForDonatedACs {
 
         if (newACs.length === 0) {
             bot.showMessageBox(
-                `We checked ${Army.doForAllAccountDetails!.length} accounts, but none of them have gained any ${firstTime ? "ACs" : "more ACs since last time"}.` +
+                `We checked ${Army.doForAllAccountDetails?.length ?? 0} accounts, but none of them have gained any ${firstTime ? "ACs" : "more ACs since last time"}.` +
                     `${warnings.length > 0 ? "\n\nPlease be aware of the following things:\n" + warnings.join("\n") : ""}`,
                 randomInt(1, 100) === 100 ? "No Maidens" : "No ACs",
             );
         } else {
             bot.showMessageBox(
-                `${newACs.length} out of ${Army.doForAllAccountDetails!.length} accounts received ACs! Below you will find more details:\n\n` +
+                `${newACs.length} out of ${Army.doForAllAccountDetails?.length ?? 0} accounts received ACs! Below you will find more details:\n\n` +
                     ACs.join("\n") +
                     `${warnings.length > 0 ? "\n\nPlease be aware of the following things:\n" + warnings.join("\n") : ""}`,
                 "Got ACs!",

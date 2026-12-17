@@ -148,7 +148,7 @@ const goldVouchers = new Map<string, { id: number; map: string; shopId: number }
     ["Gold Voucher 500k", { id: 61043, map: "alchemyacademy", shopId: 2036 }],
     ["Gold Voucher 100k", { id: 62749, map: "alchemyacademy", shopId: 2036 }],
     ["Gold Voucher 200k", { id: 62748, map: "titanattack", shopId: 2149 }],
-    ["Gold Voucher 25k", { id: 62747, map: "hydrachallenge", shopId: 1597 }],
+    ["Gold Voucher 25k", { id: 57304, map: "timeportal", shopId: 498 }],
     ["Gold Voucher 7.5k", { id: 62747, map: "alchemyacademy", shopId: 2116 }],
 ]);
 
@@ -2144,7 +2144,7 @@ export class CoreFarms {
         // C#'s `goto Start` after each run: back to the rank loop.
         start: for (;;) {
             // 1) Faction Rank farming
-            while (!bot.shouldExit && this.factionRank("Death Pit Brawl") < rank) {
+            while (!bot.shouldExit && !forStory && this.factionRank("Death Pit Brawl") < rank) {
                 runStarted = Date.now();
                 executeOneBrawlRun();
                 Core.sleep(1500);

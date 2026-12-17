@@ -1,7 +1,7 @@
 /*
 name: Neverhub Story
 description: This will finish the Neverhub story.
-tags: neverhub-story, friday-the-13th, seasonal
+tags: neverhub-story, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/Story/06Neverhub.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

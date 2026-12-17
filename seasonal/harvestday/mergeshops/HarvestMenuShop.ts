@@ -30,6 +30,10 @@ export class HarvestMenuShop {
                     Core.equipClass(ClassType.Solo);
                     Core.huntMonster("charityfeast", "Fall Fae Queen", req.name, quant, { isTemp: req.temp });
                     break;
+                case "Bone Harvester Gaze":
+                    Core.equipClass(ClassType.Solo);
+                    Core.huntMonster("charityfeast", "Sluagh King", req.name, quant, { isTemp: req.temp });
+                    break;
 
                 case "Hans' Chore Voucher":
                     Core.farmingLogger(req.name, quant);
@@ -82,6 +86,18 @@ export class HarvestMenuShop {
             false,
         ),
         option.bool(
+            "100022",
+            "Bone Harvester Jaw",
+            'Mode: [select] only\nShould the bot buy "Bone Harvester Jaw" ?',
+            false,
+        ),
+        option.bool(
+            "100024",
+            "Bone Harvester's Stare",
+            'Mode: [select] only\nShould the bot buy "Bone Harvester\'s Stare" ?',
+            false,
+        ),
+        option.bool(
             "100023",
             "Bone Harvester Mask",
             'Mode: [select] only\nShould the bot buy "Bone Harvester Mask" ?',
@@ -121,7 +137,12 @@ export const scriptOptions = defineScriptOptions(Adv.optionsStorage, [], true, {
 
 export default function main(): void {
     const script = new HarvestMenuShop();
-    Core.bankingBlackList.push("Bone Harvester Eye", "Bone Harvester Morph", "Hans' Chore Voucher");
+    Core.bankingBlackList.push(
+        "Bone Harvester Eye",
+        "Bone Harvester Gaze",
+        "Bone Harvester Morph",
+        "Hans' Chore Voucher",
+    );
     Core.setOptions();
 
     script.buyAllMerge();

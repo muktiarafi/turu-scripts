@@ -32,13 +32,6 @@ export class FrostvalBarbarian {
 
         if (!Core.checkInventory("Infernal Ice Heart") && !Core.checkInventory("Crypto Token", 5)) {
             Daily.cryptoToken();
-            if (!Core.checkInventory("Crypto Token", 5)) {
-                Core.logger(
-                    `Please do the Crypto Token Daily ${5 - bot.inventory.getQuantity("Crypto Token")} more times before continuing the farm`,
-                    undefined,
-                    { messageBox: true, stopBot: true },
-                );
-            }
         }
 
         Core.addDrop(
@@ -61,6 +54,8 @@ export class FrostvalBarbarian {
             }
             bot.wait.forPickup("Sassafras' War Helm");
         }
+        if (!Core.checkInventory("Fur Tuft") && !Core.isCompletedBefore(1513)) Frostvale.alpine();
+
         if (!Core.checkInventory("Fur Tuft")) {
             Core.addDrop("Fur Tuft");
             Core.ensureAccept(1513);
@@ -89,6 +84,15 @@ export class FrostvalBarbarian {
         if (!Core.checkInventory("Infernal Ice Heart")) {
             Core.equipClass(ClassType.Solo);
             Core.huntMonster("frostvalfuture", "Wargoth the Frozen", "Frozen Orb", 5, { isTemp: false });
+            if (!Core.checkInventory("Crypto Token", 5)) {
+                Core.logger(
+                    `Please do the Crypto Token Daily ${5 - bot.inventory.getQuantity("Crypto Token")} more times to merge Infernal Ice Heart`,
+                    undefined,
+                    { messageBox: true, stopBot: true },
+                );
+                return;
+            }
+
             Adv.buyItem("curio", 1539, "Infernal Ice Heart");
             bot.wait.forPickup("Infernal Ice Heart");
         }

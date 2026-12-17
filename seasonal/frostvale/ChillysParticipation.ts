@@ -14,7 +14,8 @@ const Farm = new CoreFarms();
 
 export class ChillysQuest {
     //Edit for future years quests vv <- No need to edit now, just edit the quest ID in ChillysParticipation.cs
-    chillysParticipation(questID = 10510): void {
+    // Participation Quest (*previous years*: 9988, 10510, 10970)
+    chillysParticipation(questID = 10970): void {
         if (Core.isCompletedBefore(questID, false)) {
             return;
         }

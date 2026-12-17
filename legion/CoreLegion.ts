@@ -475,6 +475,11 @@ export class CoreLegion {
 
         if (!Core.checkInventory("Undead Warrior")) Core.buyItem("underworld", 215, "Undead Warrior");
 
+        if (!bot.inventory.contains("Undead Warrior")) {
+            Core.logger("Undead Warrior is required in inventory to start the Legion quests.", "", { stopBot: true });
+            return;
+        }
+
         // Undead Champion Initiation
         if (!Story.questProgression(789)) {
             Core.equipClass(ClassType.Solo);

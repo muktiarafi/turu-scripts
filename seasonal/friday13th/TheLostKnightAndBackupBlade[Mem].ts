@@ -1,7 +1,7 @@
 /*
 name: The Lost Knight Set and Backup Blade (Member Only)
 description: This will do the required quest for the The Lost Knight Set and Backup Blade Cape.
-tags: the-lost-knight, backup-blade, member, friday-the-13th, seasonal
+tags: the-lost-knight, backup-blade, member, friday the 13th, seasonal
 */
 // Port of Scripts/Seasonal/Friday13th/TheLostKnightAndBackupBlade[Mem].cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

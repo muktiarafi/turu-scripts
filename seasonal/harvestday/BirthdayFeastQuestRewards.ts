@@ -1,7 +1,7 @@
 /*
 name: Birthday Feast Rewards
 description: This will obtain all of the quest rewards of your quest choice.
-tags: birthday-feast-quest-rewards, seasonal, harvest-day
+tags: birthday feast quest rewards, seasonal, harvest-day
 */
 // Port of Scripts/Seasonal/HarvestDay/BirthdayFeastQuestRewards.cs.
 // Converted by tools/cs2ts, not yet read through by hand (cs2ts --force regenerates it); remove this line once it is.

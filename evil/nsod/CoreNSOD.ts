@@ -22,6 +22,9 @@ const BLOD = new CoreBLOD();
 const Necro = new Necromancer();
 
 export class CoreNSOD {
+    /** {@link retrieveVoidAuras} relogs after this many rounds without enough Void Auras. */
+    private static readonly maxFarmIterations = 1000;
+
     optionsStorage = "NecroticSwordOfDoomOptions";
     dontPreconfigure = true;
 
@@ -70,20 +73,18 @@ export class CoreNSOD {
                 this.barium();
             }
 
-            const preFarmEnabled = configOr("PreFarm", false);
-
-            if (
-                preFarmEnabled &&
-                !Core.checkInventory(
+            if (!configOr("PreFarm", false)) Core.logger("NSoD: PreFarm disabled, continuing with the farm.");
+            else if (
+                Core.checkInventory(
                     ["Necrotic Sword's Blade", "Necrotic Sword's Hilt", "Necrotic Sword's Aura"],
                     undefined,
                     { any: true },
                 )
-            ) {
+            )
+                Core.logger("NSoD: PreFarm skipped, a blade, hilt, or aura is already owned.");
+            else {
                 Core.logger("NSoD: PreFarm Steps:");
                 this.preFarmSteps();
-            } else {
-                Core.logger("NSoD: PreFarm Steps skipped, continuing with the farm.");
             }
 
             Core.logger("NSoD: Step #10/16: NSBlade.");
@@ -95,16 +96,12 @@ export class CoreNSOD {
             );
             this.nsAura();
             Core.logger('NSoD: Step #13/16: ULTRA Sepulchure for "Doom Heart"');
-            Core.huntMonster("sepulchurebattle", "ULTRA Sepulchure", "Doom Heart", undefined, {
-                isTemp: false,
-                publicRoom: true,
-            });
+            this.getDoomHeart();
             Core.logger("NSoD: Step #14/16: Void Auras x800 to complete the merge");
             this.voidAuras(800);
 
             Core.logger("NSoD: Step #15/16: NSoD purchase");
-            Core.buyItem("shadowfall", 793, "Necrotic Sword of Doom");
-            bot.wait.forPickup("Necrotic Sword of Doom");
+            this.buyAndWait("Necrotic Sword of Doom");
             Core.logger("NSoD: Step #16/16: NSoD Enhancement");
         }
 
@@ -142,7 +139,7 @@ export class CoreNSOD {
         }
 
         Core.logger("NBOD: Step #4: Buy NBoD");
-        Core.buyItem("shadowfall", 793, "Necrotic Blade of Doom");
+        this.buyAndWait("Necrotic Blade of Doom");
 
         Core.logger("NBOD: Step #5: Reminder - Use AE's Buy-Back system to retrieve your NSoD", undefined, {
             messageBox: true,
@@ -166,19 +163,24 @@ export class CoreNSOD {
     commandingShadowEssences(quant = 7500): void {
         if (Core.checkInventory("Void Aura", quant) || !Core.checkInventory(14474)) return;
 
-        bot.options.aggroAllMonsters = false;
-        bot.options.aggroMonsters = false;
-        while (!bot.shouldExit && !Core.checkInventory("Void Aura", quant)) {
-            Core.ensureAccept(4439);
-            Core.equipClass(ClassType.Solo);
-            Core.huntMonsterMapID("shadowrealmpast", 11, "Malignant Essence", 3, { isTemp: false });
+        try {
+            while (!bot.shouldExit && !Core.checkInventory("Void Aura", quant)) {
+                Core.canWeAggro();
+                Core.ensureAccept(4439);
+                Core.equipClass(ClassType.Solo);
+                Core.huntMonsterMapID("shadowrealmpast", 11, "Malignant Essence", 3, { isTemp: false });
 
-            Core.equipClass(ClassType.Farm);
-            Core.killMonster("shadowrealmpast", "Enter", "Spawn", "*", "Empowered Essence", 50, { isTemp: false });
-            Core.ensureComplete(4439);
-            Core.farmingLogger("Void Aura", quant);
+                Core.equipClass(ClassType.Farm);
+                Core.killMonster("shadowrealmpast", "Enter", "Spawn", "*", "Empowered Essence", 50, { isTemp: false });
+                Core.ensureComplete(4439);
+                Core.farmingLogger("Void Aura", quant);
+            }
+        } finally {
+            bot.options.aggroAllMonsters = false;
+            bot.options.aggroMonsters = false;
+            // Turu: after a Stop the call would only throw again.
+            if (!bot.shouldExit) Core.abandonQuest(4439);
         }
-        Core.abandonQuest(4439);
     }
 
     gatheringUnstableEssences(quant = 7500): void {
@@ -200,46 +202,56 @@ export class CoreNSOD {
     }
 
     retrieveVoidAuras(quant = 7500): void {
-        if (Core.checkInventory("Void Aura", quant)) return;
-
-        let Essencequant = 20;
-        if (bot.config != null) {
-            Essencequant = configOr("MaxStack", false) ? 100 : 20;
-        } else {
-            Core.logger("Bot.Config is null, defaulting Essencequant to 20.");
-        }
-        Farm.evilREP();
-        Core.addDrop(...this.essences);
-        if (!Core.checkInventory("Necromancer", 1, { toInv: false })) bot.drops.add("Creature Shard");
-
+        // Each pass restarts the farm from the top.
         while (!bot.shouldExit && !Core.checkInventory("Void Aura", quant)) {
-            Core.farmingLogger("Void Aura", quant);
-            Core.ensureAccept(4432);
+            // Max Stack: 100 when enabled, 20 otherwise
+            const essenceQuant = configOr("MaxStack", false) ? 100 : 20;
 
-            Core.equipClass(ClassType.Farm);
-            Core.huntMonster("timespace", "Astral Ephemerite", "Astral Ephemerite Essence", Essencequant, {
-                isTemp: false,
-            });
+            Farm.evilREP();
+            Core.addDrop(...this.essences);
+            if (!Core.checkInventory("Necromancer", 1, { toInv: false })) bot.drops.add("Creature Shard");
+            Core.registerQuests(4432);
 
-            this.huntMonsterBatch(
-                Essencequant,
-                false,
-                false,
-                true,
-                ["necrocavern", 5, "Chaos Vordred Essence"],
-                ["citadel", 21, "Belrot the Fiend Essence"],
-                ["greenguardwest", 22, "Black Knight Essence"],
-                ["mudluk", 18, "Tiger Leech Essence"],
-                ["aqlesson", 17, "Carnax Essence"],
-                ["hachiko", 10, "Dai Tengu Essence"],
-                ["timevoid", 12, "Unending Avatar Essence"],
-                ["dragonchallenge", 4, "Void Dragon Essence"],
-                ["maul", 17, "Creature Creation Essence"],
+            let safetyCounter = 0;
+            while (
+                !bot.shouldExit &&
+                !Core.checkInventory("Void Aura", quant) &&
+                safetyCounter < CoreNSOD.maxFarmIterations
+            ) {
+                safetyCounter++;
+                Core.farmingLogger("Void Aura", quant);
+
+                Core.equipClass(ClassType.Farm);
+                Core.huntMonster("timespace", "Astral Ephemerite", "Astral Ephemerite Essence", essenceQuant, {
+                    isTemp: false,
+                });
+
+                this.huntMonsterBatch(
+                    essenceQuant,
+                    false,
+                    false,
+                    true,
+                    ["necrocavern", 5, "Chaos Vordred Essence"],
+                    ["citadel", 21, "Belrot the Fiend Essence"],
+                    ["greenguardwest", 22, "Black Knight Essence"],
+                    ["mudluk", 18, "Tiger Leech Essence"],
+                    ["aqlesson", 17, "Carnax Essence"],
+                    ["hachiko", 10, "Dai Tengu Essence"],
+                    ["timevoid", 12, "Unending Avatar Essence"],
+                    ["dragonchallenge", 4, "Void Dragon Essence"],
+                    ["maul", 17, "Creature Creation Essence"],
+                );
+
+                bot.sleep(500);
+            }
+
+            Core.cancelRegisteredQuests();
+
+            if (bot.shouldExit || Core.checkInventory("Void Aura", quant)) return;
+
+            Core.relogin(
+                "RetrieveVoidAuras: Reached max iterations without collecting enough Void Auras. Attempting to relog to prevent an infinite loop.",
             );
-
-            Core.ensureCompleteMulti(4432);
-            bot.wait.forPickup("Void Aura");
-            Core.farmingLogger("Void Aura", quant);
         }
     }
 
@@ -252,7 +264,7 @@ export class CoreNSOD {
     ): void {
         Core.addDrop(...monsters.map((x) => x[2]));
         Core.equipClass(ClassType.Solo);
-        for (const monster of monsters.filter((x) => x[2] != null && x[1] > 0 && !Core.checkInventory(x[2], quant)))
+        for (const monster of monsters.filter((x) => !Core.checkInventory(x[2], quant)))
             Core.huntMonsterMapID(monster[0], monster[1], monster[2], quant, { isTemp, log, publicRoom });
     }
 
@@ -262,8 +274,7 @@ export class CoreNSOD {
         Core.addDrop("Undead Energy");
         Farm.battleUnderB("Bone Dust", quant * 50);
         this.voidAuras(quant * 50);
-        Core.buyItem("shadowfall", 793, "Bones from the Void Realm", quant);
-        bot.wait.forPickup("Bones from the Void Realm");
+        this.buyAndWait("Bones from the Void Realm", quant);
     }
 
     nsBlade(): void {
@@ -275,8 +286,7 @@ export class CoreNSOD {
         this.energizedBlade();
         this.bariumOfDoom(1);
         this.voidAuras(200);
-        Core.buyItem("shadowfall", 793, "Necrotic Sword's Blade");
-        bot.wait.forPickup("Necrotic Sword's Blade");
+        this.buyAndWait("Necrotic Sword's Blade");
     }
 
     nsHilt(): void {
@@ -288,8 +298,7 @@ export class CoreNSOD {
         this.energizedHilt();
         this.bonesVoidRealm(1);
         this.voidAuras(200);
-        Core.buyItem("shadowfall", 793, "Necrotic Sword's Hilt");
-        bot.wait.forPickup("Necrotic Sword's Hilt");
+        this.buyAndWait("Necrotic Sword's Hilt");
     }
 
     nsAura(): void {
@@ -302,8 +311,7 @@ export class CoreNSOD {
         this.energizedAura();
         this.timeLordNecro(1);
         this.voidAuras(300);
-        Core.buyItem("shadowfall", 793, "Necrotic Sword's Aura");
-        bot.wait.forPickup("Necrotic Sword's Aura");
+        this.buyAndWait("Necrotic Sword's Aura");
     }
 
     energizedBlade(): void {
@@ -315,8 +323,7 @@ export class CoreNSOD {
         this.findBlade();
         this.bariumOfDoom(1);
         this.voidAuras(100);
-        Core.buyItem("shadowfall", 793, "Energized Blade");
-        bot.wait.forPickup("Energized Blade");
+        this.buyAndWait("Energized Blade");
     }
 
     energizedHilt(): void {
@@ -329,8 +336,7 @@ export class CoreNSOD {
         this.findHilt();
         this.bonesVoidRealm(1);
         this.voidAuras(100);
-        Core.buyItem("shadowfall", 793, "Energized Hilt");
-        bot.wait.forPickup("Energized Hilt");
+        this.buyAndWait("Energized Hilt");
     }
 
     energizedAura(): void {
@@ -343,8 +349,7 @@ export class CoreNSOD {
         this.findAura();
         this.timeLordNecro(1);
         this.voidAuras(150);
-        Core.buyItem("shadowfall", 793, "Energized Aura");
-        bot.wait.forPickup("Energized Aura");
+        this.buyAndWait("Energized Aura");
     }
 
     findAura(): void {
@@ -358,15 +363,15 @@ export class CoreNSOD {
         Necro.getNecromancer(true);
         Adv.gearStore(true, { enhAfter: true });
 
-        Core.addDrop("Unenhanced Aura");
-        Core.ensureAccept(Core.checkInventory(8012) ? 4435 : 4436);
+        const questId = Core.checkInventory(8012) ? 4435 : 4436;
+        Core.ensureAccept(questId);
         this.findBlade();
         this.findHilt();
         this.timeLordNecro(1);
         this.cHourglass(2);
         this.scrollDarkArts(1);
         this.voidAuras(10);
-        Core.ensureComplete(Core.checkInventory(8012) ? 4435 : 4436);
+        Core.ensureComplete(questId);
         bot.wait.forPickup("Unenhanced Aura");
     }
 
@@ -375,14 +380,11 @@ export class CoreNSOD {
             return;
         }
 
-        (bot.inventory.items.concat(...bot.bank.items).find((x) => x.name === "Chaorrupted Hourglass") ?? null)
-            ?.quantity ?? 0;
         Core.farmingLogger("Time Lord's Necronomicon", quant);
         this.cHourglass(quant * 10);
         this.scrollDarkArts(quant);
         this.voidAuras(quant * 100);
-        Core.buyItem("shadowfall", 793, "Time Lord's Necronomicon", quant);
-        bot.wait.forPickup("Time Lord's Necronomicon");
+        this.buyAndWait("Time Lord's Necronomicon", quant);
     }
 
     findBlade(): void {
@@ -451,13 +453,11 @@ export class CoreNSOD {
             return;
         }
 
-        Core.checkInventory("Barium", quant);
         this.voidAuras(quant * 50);
         if (!Core.checkInventory("Barium")) {
             Daily.mineCrafting(["Barium"], 1);
         }
-        Core.buyItem("shadowfall", 793, "Barium of Doom");
-        bot.wait.forPickup("Barium of Doom");
+        this.buyAndWait("Barium of Doom");
     }
 
     private barium(): void {
@@ -606,6 +606,16 @@ export class CoreNSOD {
         this.scrollDarkArts(4);
 
         Core.logger("NSoD: PreFarm Step #9/9: ULTRA Sepulchure");
+        this.getDoomHeart();
+    }
+
+    /** Buys the item from /shadowfall and waits until it's in the inventory. */
+    private buyAndWait(item: string, quant = 1): void {
+        Core.buyItem("shadowfall", 793, item, quant);
+        bot.wait.forPickup(item);
+    }
+
+    private getDoomHeart(): void {
         Core.huntMonster("sepulchurebattle", "ULTRA Sepulchure", "Doom Heart", undefined, {
             isTemp: false,
             publicRoom: true,

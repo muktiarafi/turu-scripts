@@ -54,6 +54,7 @@ export class Friendship {
         let waitForPacket = false;
         if (!Story.questProgression(9102)) {
             Core.ensureAccept(9102);
+            Core.join("battleodium-100000");
             bot.events.on("extensionPacket", friendshipPacketReader);
             Core.jumpWait();
 
@@ -83,10 +84,11 @@ export class Friendship {
         // Your New FF (9104)
         if (!Story.questProgression(9104)) {
             Core.ensureAccept(9104);
+            Core.join("greyguard-100000");
             bot.events.on("extensionPacket", friendshipPacketReader);
             Core.jumpWait();
 
-            while (!bot.tempInv.contains("Greyguard Friendship Formed")) {
+            while (!bot.shouldExit && !bot.tempInv.contains("Greyguard Friendship Formed")) {
                 SendWaitedPacket(`%xt%zm%friendshipInfo%${bot.map.roomId}%Xing%`);
                 SendWaitedPacket(`%xt%zm%friendshipTalk%${bot.map.roomId}%`);
                 SendWaitedPacket(`%xt%zm%friendshipChoice%${bot.map.roomId}%1%`);

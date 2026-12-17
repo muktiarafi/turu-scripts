@@ -113,9 +113,9 @@ export class CarcossaCanteenMerge {
                     Core.equipClass(ClassType.Farm);
                     Core.registerQuests(Core.isMember ? 10387 : 10385);
                     while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth", 1, { isTemp: false });
-                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur", 1, { isTemp: false });
-                        Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream", 1, { isTemp: false });
+                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Sal Alembroth");
+                        Core.killMonster("sanctuaryaiwass", "r9", "Top", "*", "Milk of Sulfur");
+                        Core.huntMonster("sanctuaryaiwass", "Anima Animus Aiwass", "Aeon Dream");
                     }
                     Core.cancelRegisteredQuests();
                     break;
