@@ -102,8 +102,11 @@ const secondaryPotions = ["Potent Malice Potion", "Potent Soul Potion"];
 
 /** Potions whose in-game max stack is below the 300 option cap. */
 const potionMaxQuant = new Map<string, number>([
+    ["Judgment Tonic", 99],
+    ["Fortitude Tonic", 99],
     ["Divine Elixir", 99],
     ["Unstable Divine Elixir", 99],
+    ["Potent Life Potion", 99],
 ]);
 
 /** Arguments of {@link needYourStrongestPotions} (the C# named parameters). */
