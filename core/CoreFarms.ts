@@ -1230,10 +1230,20 @@ export class CoreFarms {
 
         const offPacket = bot.events.on("extensionPacket", (packet) => this.alchemyPacketCheck(packet));
         try {
-            if (
-                (rank !== 0 && this.factionRank("Alchemy") < rank) ||
-                (item !== null && Core.checkInventory(item, quant))
-            ) {
+            let targetQuant = quant;
+            const clampTargetQuant = (): number => {
+                if (item === null) return targetQuant;
+                const owned = bot.inventory.getItem(item) ?? bot.bank.getItem(item);
+                if (owned && owned.maxStack > 0 && targetQuant > owned.maxStack) {
+                    Core.logger(`Max quant for [${item}] is [${owned.maxStack}] - Adjusting`);
+                    targetQuant = owned.maxStack;
+                }
+                return targetQuant;
+            };
+
+            if (item !== null && Core.checkInventory(item, clampTargetQuant())) return;
+
+            if (rank !== 0 && this.factionRank("Alchemy") < rank) {
                 this.alchemyREP(rank);
             }
 
@@ -1277,7 +1287,11 @@ export class CoreFarms {
             if (loop) {
                 const reagents = [reagent1, reagent2, "Dragon Runestone"];
                 while (!bot.shouldExit && Core.checkInventory(reagents)) {
-                    if (!Core.checkInventory(reagents) || (item !== null && Core.checkInventory(item, quant))) break;
+                    if (
+                        !Core.checkInventory(reagents) ||
+                        (item !== null && Core.checkInventory(item, clampTargetQuant()))
+                    )
+                        break;
 
                     if (!this.alchemyCraft(reagentId1, reagentId2, rune, trait)) {
                         Core.logger("Alchemy craft failed, stopping loop");

@@ -100,6 +100,12 @@ const allPotions = [
 /** Secondary potions, obtained alongside the normal versions: banked and added as a drop. */
 const secondaryPotions = ["Potent Malice Potion", "Potent Soul Potion"];
 
+/** Potions whose in-game max stack is below the 300 option cap. */
+const potionMaxQuant = new Map<string, number>([
+    ["Divine Elixir", 99],
+    ["Unstable Divine Elixir", 99],
+]);
+
 /** Arguments of {@link needYourStrongestPotions} (the C# named parameters). */
 export interface NeedYourStrongestPotionsArgs {
     /** The potions to farm, in order. Defaults to all of them. */
@@ -133,7 +139,7 @@ export default function main(): void {
  */
 export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}): void {
     const { potions = allPotions, separate = false } = args;
-    let potionQuant = args.quant ?? 300;
+    const potionQuant = args.quant ?? 300;
 
     const buyReagents = configOr("BuyReagents", false) || (args.buyReagents ?? false);
 
@@ -320,20 +326,36 @@ export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}
 
         if (!shouldFarm) continue;
 
-        if (Core.checkInventory(potion, potionQuant)) continue;
+        let targetQuant = potionQuant;
+        const knownMax = potionMaxQuant.get(potion);
+        if (knownMax !== undefined && targetQuant > knownMax) {
+            Core.logger(`Max quant for [${potion}] is [${knownMax}] - Adjusting`);
+            targetQuant = knownMax;
+        }
 
-        Core.farmingLogger(potion, potionQuant);
+        const clampTargetQuant = (log = true): number => {
+            const owned = bot.inventory.getItem(potion) ?? bot.bank.getItem(potion);
+            if (owned && owned.maxStack > 0 && targetQuant > owned.maxStack) {
+                if (log) Core.logger(`Max quant for [${potion}] is [${owned.maxStack}] - Adjusting`);
+                targetQuant = owned.maxStack;
+            }
+            return targetQuant;
+        };
+
+        if (Core.checkInventory(potion, clampTargetQuant())) continue;
+
+        Core.farmingLogger(potion, targetQuant);
 
         let currTrait = AlchemyTraits.Int;
 
         /** Crafts `potion` from the two reagents until you have the quantity (C# `BulkGrind`). */
         const bulkGrind = (reagent1: string, reagent2: string, rune = AlchemyRunes.Gebo): void => {
-            while (!bot.shouldExit && !Core.checkInventory(potion, potionQuant)) {
+            while (!bot.shouldExit && !Core.checkInventory(potion, clampTargetQuant(false))) {
                 getIngredient(reagent1);
                 getIngredient(reagent2);
 
                 Core.join("alchemy");
-                Farm.alchemyPacket(reagent1, reagent2, rune, { trait: currTrait, item: potion, quant: potionQuant });
+                Farm.alchemyPacket(reagent1, reagent2, rune, { trait: currTrait, item: potion, quant: targetQuant });
             }
         };
 
@@ -372,10 +394,6 @@ export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}
                 break;
 
             case "Unstable Divine Elixir":
-                if (potionQuant > 99) {
-                    Core.logger(`Max quant for [${potion}] is [99] - Adjusting`);
-                    potionQuant = 99;
-                }
                 currTrait = AlchemyTraits.hOu;
                 bulkGrind("Dragon Scale", "Lemurphant Tears");
                 break;
@@ -388,7 +406,7 @@ export function needYourStrongestPotions(args: NeedYourStrongestPotionsArgs = {}
             case "Felicitous Philtre":
             case "Endurance Draught":
                 Core.logger(`[${potion}] has no farm method, buying.`);
-                Adv.buyItem("alchemyacademy", 2036, potion, potionQuant);
+                Adv.buyItem("alchemyacademy", 2036, potion, targetQuant);
                 break;
 
             case "Potent Destruction Elixir":
