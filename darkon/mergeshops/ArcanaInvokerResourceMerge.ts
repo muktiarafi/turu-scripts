@@ -193,14 +193,39 @@ export class ArcanaInvokerResourceMerge {
                     Core.equipClass(ClassType.Solo);
                     Core.huntMonster("mercutio", "Mercutio", req.name, quant, { isTemp: req.temp });
                     break;
-                case "Racing Trophy":
+                case "Racing Trophy": {
                     Core.farmingLogger(req.name, quant);
                     Core.addDrop("Racing Trophy");
-                    while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
-                        Core.chainComplete(746);
-                        bot.wait.forPickup(req.name);
+                    // Turu: quest 746 turn-ins are stationary and don't reset AQW's AFK timer;
+                    // answer AFK warnings and stop if turn-ins stall (e.g. full inventory).
+                    const offAfk = bot.events.on("playerAFK", Core.playerAFK);
+                    try {
+                        let lastQuant = bot.inventory.getQuantity(req.name);
+                        let stalled = 0;
+                        while (!bot.shouldExit && !Core.checkInventory(req.name, quant)) {
+                            if (bot.player.afk) {
+                                Core.playerAFK();
+                            }
+                            Core.chainComplete(746);
+                            bot.wait.forPickup(req.name);
+                            const currentQuant = bot.inventory.getQuantity(req.name);
+                            if (currentQuant > lastQuant) {
+                                lastQuant = currentQuant;
+                                stalled = 0;
+                            } else if (++stalled >= 5) {
+                                Core.logger(
+                                    `No "${req.name}" gained after ${stalled} turn-ins of quest 746 (check inventory space or quest requirements). Stopping.`,
+                                    undefined,
+                                    { stopBot: true },
+                                );
+                                break;
+                            }
+                        }
+                    } finally {
+                        offAfk();
                     }
                     break;
+                }
                 case "Sphinx Sentinel":
                     CM.buyAllMerge(req.name);
                     break;
