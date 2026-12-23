@@ -550,9 +550,10 @@ export class CoreLegion {
         Core.cancelRegisteredQuests();
     }
 
+    // Turu: C# asks for 1000 Technique Observed, but it stacks to 50, so the farm never ended.
     dagePvP(
         trophyQuant = 4000,
-        techniqueQuant = 1000,
+        techniqueQuant = 50,
         scrollQuant = 1000,
         canSoloBoss = true,
         enableDebug = false,
