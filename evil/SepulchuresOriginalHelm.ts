@@ -64,7 +64,6 @@ export class SepulchuresOriginalHelm {
         Core.addDrop(...this.gravelynsDoomFireTokenItems);
 
         while (!bot.shouldExit && !Core.checkInventory(37033)) {
-            Core.ensureAccept(5461);
             // Check for "Gravelyn's Blessing"
             if (!Core.checkInventory(37034)) {
                 if (Core.checkInventory("Necrotic Sword of Doom")) Core.chainComplete(5455);
@@ -75,35 +74,51 @@ export class SepulchuresOriginalHelm {
                     Core.ensureAccept(5457);
                     while (!bot.shouldExit && !Core.checkInventory(37039))
                         Core.huntMonsterMapID("necrodungeon", 9, "Essence of the Doomlord", 1, { log: false });
-                    Core.ensureComplete(5457);
+                    if (!Core.ensureComplete(5457)) continue;
                     bot.wait.forPickup(37034);
                 }
             }
 
-            // Check for "Painful Memory Bubble"
-            if (!Core.checkInventory("Painful Memory Bubble")) {
+            // Turu: 5458 -> 5459 -> 5460 -> 5461 is a sequential quest chain. Accepting a locked
+            // quest via world.acceptQuest still marks it "- Complete!" client-side, then the
+            // server rejects tryQuestComplete with "Quest complete failed. Missing quest progress."
+            // Ensure each step actually completes and unlocks the next before advancing, and defer
+            // accepting 5461 until 5460 unlocks it.
+
+            // Check for "Painful Memory Bubble" (Find me some Doom: 5458)
+            if (!Core.checkInventory("Painful Memory Bubble") || !bot.quests.isUnlocked(5459)) {
                 Core.ensureAccept(5458);
                 Core.killMonster("swordhavenfalls", "r10", "Left", 1, "Doomed Memories");
-                Core.ensureComplete(5458);
+                if (!Core.ensureComplete(5458)) {
+                    Core.jumpWait();
+                    continue;
+                }
                 bot.wait.forPickup("Painful Memory Bubble");
             }
 
-            // Check for "Burning Passion Flame"
-            if (!Core.checkInventory("Burning Passion Flame")) {
+            // Check for "Burning Passion Flame" (Abyssal: 5459)
+            if (!Core.checkInventory("Burning Passion Flame") || !bot.quests.isUnlocked(5460)) {
                 Core.ensureAccept(5459);
                 Core.huntMonster("shadowstrike", "Sepulchuroth", "Sepulchuroth's Undying Flame");
-                Core.ensureComplete(5459);
+                if (!Core.ensureComplete(5459)) {
+                    Core.jumpWait();
+                    continue;
+                }
                 bot.wait.forPickup("Burning Passion Flame");
             }
 
-            // Check for "Father's Sorrowful Tear"
-            if (!Core.checkInventory("Father's Sorrowful Tear")) {
+            // Check for "Father's Sorrowful Tear" (Memories of The Past: 5460)
+            if (!Core.checkInventory("Father's Sorrowful Tear") || !bot.quests.isUnlocked(5461)) {
                 Core.ensureAccept(5460);
                 Core.huntMonster("Shadowfall", "Shadow of the Past", "Father's Anger");
-                Core.ensureComplete(5460);
+                if (!Core.ensureComplete(5460)) {
+                    Core.jumpWait();
+                    continue;
+                }
                 bot.wait.forPickup("Father's Sorrowful Tear");
             }
 
+            Core.ensureAccept(5461);
             // Kill monsters for "Empowered Essence"
             Core.killMonster("shadowrealmpast", "Enter", "Spawn", "*", "Empowered Essence", 13, { isTemp: false });
 
