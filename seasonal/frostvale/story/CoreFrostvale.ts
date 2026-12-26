@@ -54,6 +54,7 @@ export class CoreFrostvale {
         this.frostvalGala();
         this.unsungNecropolis();
         this.dragonFrostval();
+        this.capellaPeak();
     }
 
     iceCave(): void {
@@ -1804,6 +1805,96 @@ export class CoreFrostvale {
             Core.huntMonster("dragonfrostval", UseableMonsters[0], "Black Ice Dragon Defeated", 2);
             Core.huntMonster("dragonfrostval", UseableMonsters[3], "Auriga Defeated", 1);
             Core.ensureComplete(10983);
+        }
+    }
+
+    capellaPeak(): void {
+        if (Core.isCompletedBefore(10995) || !Core.isSeasonalMapActive("capellapeak")) {
+            return;
+        }
+
+        this.dragonFrostval();
+        Story.preLoad(this.capellaPeak);
+
+        const UseableMonsters = [
+            "Black Dracolich Head",
+            "Dark DragonMaster",
+            "Dracolich Gasha",
+            "Dracolich Haedus",
+            "Dracolich Kalinan",
+            "Dracolich Saclateni",
+            "Dragonlord",
+            "DragonMaster Auriga",
+            "Dragonseeker",
+            "Frigid Dracolich",
+        ];
+
+        // 10986 | Drastic Safety Measures
+        if (!Story.questProgression(10986)) {
+            Story.killQuest(10986, "capellapeak", UseableMonsters[8]);
+            // Dragonsbane Vial x6
+        }
+
+        // 10987 | DragonMaster Pitfalls
+        if (!Story.questProgression(10987)) {
+            Story.killQuest(10987, "capellapeak", UseableMonsters[1]);
+            // Decorative Amulet x4
+        }
+
+        // 10988 | Strange Bedfellows
+        if (!Story.questProgression(10988)) {
+            Core.ensureAccept(10988);
+            Core.huntMonster("capellapeak", UseableMonsters[8], "Dragonsbane Cure", 6);
+            Core.huntMonster("capellapeak", UseableMonsters[1], "Safety Shackle", 6);
+            Core.ensureComplete(10988);
+        }
+
+        // 10989 | Dragonlord's Unease
+        if (!Story.questProgression(10989)) {
+            Story.killQuest(10989, "capellapeak", UseableMonsters[6]);
+            // Confiscated Amulet x1
+        }
+
+        // 10990 | Frozen Childhood
+        if (!Story.questProgression(10990)) {
+            Story.killQuest(10990, "capellapeak", UseableMonsters[9]);
+            // Frostburned Bone x60
+        }
+
+        // 10991 | Ceylon and Cold Iron
+        if (!Story.questProgression(10991)) {
+            Story.mapItemQuest(10991, "capellapeak", [16501, 16502, 16503, 16504]);
+        }
+
+        // 10992 | The Coming Flood
+        if (!Story.questProgression(10992)) {
+            Story.killQuest(10992, "capellapeak", UseableMonsters[6]);
+            // Dragonlord's Saddle x2
+        }
+
+        // 10993 | The Charioteer's Steeds
+        if (!Story.questProgression(10993)) {
+            Core.ensureAccept(10993);
+            Core.huntMonster("capellapeak", UseableMonsters[2], "Gasha's Skull", 1);
+            Core.huntMonster("capellapeak", UseableMonsters[3], "Haedus' Skull", 1);
+            Core.ensureComplete(10993);
+        }
+
+        // 10994 | Deathly Eager
+        if (!Story.questProgression(10994)) {
+            Core.ensureAccept(10994);
+            Core.huntMonster("capellapeak", UseableMonsters[5], "Saclateni's Skull", 1);
+            Core.huntMonster("capellapeak", UseableMonsters[4], "Kalinan's Skull", 1);
+            Core.ensureComplete(10994);
+        }
+
+        // 10995 | Auriga's Brightest Star
+        if (!Story.questProgression(10995)) {
+            Core.ensureAccept(10995);
+            Core.equipClass(ClassType.Farm);
+            Core.killMonster("capellapeak", "r10", "Bottom", "*", "Black Ice Dracolich Defeated", 5);
+            Core.killMonster("capellapeak", "r10", "Bottom", "*", "DragonMaster Auriga Defeated", 1);
+            Core.ensureComplete(10995);
         }
     }
 }

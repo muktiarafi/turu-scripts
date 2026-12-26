@@ -10,6 +10,7 @@ import { bot, defineScriptOptions, option } from "turu";
 import { mergeOptionsEnum } from "../../core/CoreAdvanced";
 import { Core } from "../../core/CoreBots";
 import { BowJanglesMerge } from "./BowJanglesMerge";
+import { CapellasWardrobeShop } from "./CapellasWardrobeShop";
 import { CarolingMerge } from "./CarolingMerge";
 import { FimbulTombMerge } from "./FimbulTombMerge";
 import { FrostvalgalaMerge } from "./FrostvalgalaMerge";
@@ -40,6 +41,7 @@ export class AllFrostvalMergeShops {
         ["Glacial Tomb", (mode) => new GlacialTombMerge().buyAllMerge(undefined, mode)],
         ["Frozen Soul", (mode) => new FrozenSoulMerge().buyAllMerge(undefined, mode)],
         ["Frostvalgala", (mode) => new FrostvalgalaMerge().buyAllMerge(undefined, mode)],
+        ["CapellasWardrobeShop", (mode) => new CapellasWardrobeShop().buyAllMerge(undefined, mode)],
     ];
 
     doAllMerges(option: mergeOptionsEnum): void {
