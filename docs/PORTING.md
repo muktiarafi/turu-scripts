@@ -9,13 +9,14 @@ Turu (its tests import every script), but most have not run in game yet. A file 
 is `// Converted by tools/cs2ts, not yet read through by hand` is a draft nobody has reviewed;
 the others were fixed by hand. Deliberate C# bug fixes are marked `C#` in the code.
 
-The ports follow auqw/Scripts up to `852960eaf` (2026-12-16). The first port came from `d445a16ec`
+The ports follow auqw/Scripts up to `900c95a63` (2026-12-21). The first port came from `d445a16ec`
 (2026-10-28); a batch on 2026-11-11 ported the C# changes up to `c8c9cdbd3`, the next every
 change from there to `602a35bd5` (2026-11-18: new scripts, a rename it had missed, edits to ported
-files, and `Skills/AdvancedSkills.json`, which Turu ships as `bot/assets/AdvancedSkills.json`), and
-the next from there to `852960eaf` (12 new seasonal scripts and edits to ported files; the skill
-sets didn't change). To catch up again, start from that commit:
-`git -C ../Scripts diff --name-status -M 852960eaf..origin/Skua`.
+files, and `Skills/AdvancedSkills.json`, which Turu ships as `bot/assets/AdvancedSkills.json`), the
+next from there to `852960eaf` (2026-12-16: 12 new seasonal scripts and edits to ported files), and
+the last from there to `900c95a63` (Frostval's Capella Peak story and wardrobe shop, and
+`OblivionTundraMerge`); the skill sets didn't change in the last two. To catch up again, start from
+that commit: `git -C ../Scripts diff --name-status -M 900c95a63..origin/Skua`.
 
 ## Contents
 
@@ -196,7 +197,8 @@ Most are drafts with the cs2ts line; these 19 were fixed by hand where the conve
 `EbilMegaMallStory`, `LuckyDayShamrockFairMerge`, `WalpurgaWitchWares`, `CoreDageBirthday`,
 `AluteaNursery`, `DoomPirateHaulMerge`, `DarkCarnax`, `VictorMatsuri`, `CoreIsleOfFotia`,
 `InfernalArena`. C#'s `Task.Run` movement in `DarkCarnax` and `MoreSkullsBoss` is a
-`bot.handlers.once` timer here (scripts are single-threaded).
+`bot.handlers.once` timer here (scripts are single-threaded). `OblivionTundraMerge` was converted
+again and read through in December 2026, when its C# was regenerated.
 
 The Core members they need were added from the C# with `cs2ts --only` and checked by hand:
 CoreBots (`checkSpaces`, which returns the counter C# passes by `ref`; `huntMonsterQuestChoose`, one
@@ -336,9 +338,9 @@ method share a name in TS: the field is `badgeName`), `TrobbolierPet[mem]` (`Str
 Added in December 2026, converted with cs2ts and read through against the C#:
 `AprilFools2019WarMergeShop`, `Pal9001`, `EbilCorpIB`, `EbilcorpIBShop`, `DeadRingerMaster`,
 `PurgatorioCharade`, `CelestimasMarketShop`, `Nanurluk`, `NanurklurkShop`, `29DragonFrostval`,
-`22CryptFeast` and `CryptFeastShop`, with `CoreFrostvale.dragonFrostval` and
-`CoreHarvestDay.cryptFeast`. Their quests from 10896 on aren't in the C# repo's `QuestData.json`, so
-their IDs and item names are unchecked.
+`30CapellaPeak`, `CapellasWardrobeShop`, `22CryptFeast` and `CryptFeastShop`, with
+`CoreFrostvale.dragonFrostval` and `capellaPeak`, and `CoreHarvestDay.cryptFeast`. Their quests from
+10896 on aren't in the C# repo's `QuestData.json`, so their IDs and item names are unchecked.
 
 C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 
@@ -353,6 +355,8 @@ C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
   once more on every start.
 - `EbilCorpIB` gets the two items of quest 10965 with `MapItemQuest`, which completes the quest
   itself, and completes it again after; it gets both items and completes it once.
+- `CapellasWardrobeShop` farms the Stille Weiss Axe while it *is* in the inventory, so it never
+  farmed it, and never stopped once you owned one.
 
 ### Other
 
