@@ -2761,7 +2761,6 @@ export class CoreLoneWolf {
         if (
             !bot.player.alive ||
             !CoreLoneWolf.isSupportedPotion(potionName, PotionCategory.CombatPotion) ||
-            !bot.inventory.isEquipped(potionName) ||
             !bot.skills.canUseSkill(5)
         ) {
             return false;
@@ -2772,7 +2771,9 @@ export class CoreLoneWolf {
             return false;
         }
 
-        return bot.skills.useSkill(5);
+        // Turu: C# checks this first. It searches the whole inventory (3.5 ms on a full one), and the
+        // skill loop asks every 100 ms, so it waits until a potion is due.
+        return bot.inventory.isEquipped(potionName) && bot.skills.useSkill(5);
     }
 
     equipScroll(scrollName: string): void {
