@@ -61,6 +61,10 @@ needed, in the same order and with the same names in camelCase.
   `Core.setOptions()` fills them from Options > CoreBots (the CBO file), as in VibeSkua. Keys
   read from that file while a script runs can be overridden in `Core.cboValues`
   (e.g. `Core.cboValues["Nation_SellMemVoucher"] = "True"`).
+- **Loading quests:** `Core.ensureLoad` and `ensureLoadMany` wait about 10 s and ask again about once
+  a second (`waitForQuests`), where C# waits 2 s and then reads Skua's `QuestData.json`, which Turu
+  doesn't have. Keep it when catching up with upstream: with C#'s wait, a slow or dropped reply
+  stopped the script.
 
 ### Enhancing
 

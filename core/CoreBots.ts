@@ -3156,10 +3156,7 @@ export class CoreBots {
         let quest = this.questData(questId);
         if (!quest) {
             this.sleep();
-            for (let i = 0; i < 20 && !bot.quests.get(questId); i++) {
-                bot.quests.load(questId);
-                this.pause(100);
-            }
+            this.waitForQuests([questId]);
             quest = this.questData(questId);
         }
 
@@ -3175,6 +3172,24 @@ export class CoreBots {
             return CoreBots.emptyQuest();
         }
         return quest;
+    }
+
+    /**
+     * Turu: waits up to about 10 s for the quests, asking again for the ones still missing. C# waits
+     * 2 s and then reads Skua's QuestData.json, which Turu doesn't have: a reply the server was slow
+     * with, or dropped ("Please slow down"), stopped the script. `bot.quests.load` leaves out what
+     * it asked for in the last second, so this asks about once a second.
+     */
+    private waitForQuests(questIds: number[]): void {
+        let missing = questIds;
+        // By the clock: `load` sleeps too, for what is left of ActionDelay.
+        const until = Date.now() + 10_000;
+        while (Date.now() < until) {
+            missing = missing.filter((id) => !bot.quests.get(id));
+            if (missing.length === 0) return;
+            bot.quests.load(...missing.slice(0, 29));
+            this.pause(100);
+        }
     }
 
     /** Loads several quests (in batches of 30) and returns them; stops the bot if any is missing. */
@@ -3193,7 +3208,7 @@ export class CoreBots {
             this.sleep(1500);
         }
 
-        this.waitForTrue(() => questIds.every((id) => bot.quests.get(id) !== null), 20);
+        this.waitForQuests(missing);
 
         const toReturn = loaded();
         if (toReturn.length < questIds.length) {
