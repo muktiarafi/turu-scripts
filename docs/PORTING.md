@@ -227,10 +227,11 @@ C# bugs fixed on purpose (still in VibeSkua's Scripts, marked `C#` in the code):
 - `InfernalArena`'s class check falls back to `"Void Highlord" ?? ""`, never empty: without either
   Void Highlord it equipped Void Highlord instead of the solo class.
 - `BeleensMerge` lists item 59359 twice in its options (Turu refuses duplicate option names).
-- `CoreFarms.handleShopPurchases` (the Swag Token exchange) passes the number of tokens to buy to
-  `BuyItem`, which takes the quantity to end with: once you owned that many, it bought nothing and
-  `swagTokenA` farmed forever. It also used the quantities read before the purchases. It passes
-  owned + bought now, read again after each purchase.
+- `CoreFarms.handleShopPurchases` (the Swag Token exchange) used the quantities read before the
+  purchases; they are read again after each one. It passes the number of tokens to buy to `BuyItem`,
+  and so does the port: by name, `BuyItem` buys that many on top of what you own. (The port passed
+  owned + bought for a while, which was never affordable once you owned any, so `swagTokenA` looped
+  forever.) `swagTokenA` also stops the script after three passes that change no token.
 
 Fixed in the earlier port: `Potions.needYourStrongestPotions` read `BuyReagents` and `MaxAll` with
 `bot.config.get`, which throws when another script (a merge) calls it; it reads them with

@@ -3610,6 +3610,11 @@ export class CoreFarms {
         Core.equipClass(ClassType.Farm);
         Core.registerQuests(...(!Core.isMember ? [1304, 1307] : [1310, 1312, 1313, 1314]));
 
+        const heldTokens = (): string =>
+            ["A", "B", "C", "D"].map((t) => bot.inventory.getQuantity(`Super-Fan Swag Token ${t}`)).join("/");
+        let held = heldTokens();
+        let idlePasses = 0;
+
         //#region Token farm and check for Token A only
         while (!bot.shouldExit && !Core.checkInventory("Super-Fan Swag Token A", quant)) {
             // Refresh token quantities
@@ -3630,6 +3635,19 @@ export class CoreFarms {
             }
 
             this.handleShopPurchases();
+
+            // Turu: C# repeats a pass that changes nothing forever.
+            const now = heldTokens();
+            idlePasses = now === held ? idlePasses + 1 : 0;
+            held = now;
+            if (idlePasses >= 3) {
+                Core.logger(
+                    `Swag Tokens A/B/C/D stay at ${now}: the exchange in /collection isn't working. Stopping.`,
+                    "",
+                    { stopBot: true },
+                );
+                return;
+            }
         }
         //#endregion Token farm and check
         Core.cancelRegisteredQuests();
@@ -3678,17 +3696,18 @@ export class CoreFarms {
         bot.wait.forCellChange("Begin");
         Core.sleep();
 
-        // Each purchase is capped at what the token's stack has room for. Core.buyItem takes the
-        // quantity to end with, so pass owned + bought: C# passes only the count to buy, which buys
-        // nothing once you already own that many. C# also kept using the quantities read before
-        // the purchases; they are read again after each one.
+        // Each purchase is capped at what the token's stack has room for. Pass only the count to
+        // buy, as C#: Core.buyItem by name buys that many on top of what you own and wants the
+        // materials for all of them, so owned + bought is never affordable once you own any. C#
+        // kept using the quantities read before the purchases; they are read again after each one.
         const exchange = (token: string, cost: string, rate: number, cap: number): void => {
             const owned = bot.inventory.getQuantity(token);
             const buy = Math.min(Math.trunc(bot.inventory.getQuantity(cost) / rate), cap - owned);
             if (buy > 0) {
-                Core.buyItem("collection", 325, token, owned + buy);
+                Core.buyItem("collection", 325, token, buy);
                 bot.wait.forActionCooldown("buyItem");
-                bot.wait.forItemBuy();
+                // Core.buyItem doesn't wait for the tokens when you already owned that many.
+                Core.waitForTrue(() => bot.inventory.getQuantity(token) >= owned + buy, 20);
             }
             Core.sleep();
         };
