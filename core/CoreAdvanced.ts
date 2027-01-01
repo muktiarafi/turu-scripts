@@ -232,7 +232,7 @@ export class CoreAdvanced {
             map,
             shopId,
             mainItem.id,
-            buyAmount,
+            quant,
             mainItem.shopItemId !== 1 ? mainItem.shopItemId : shopItemId,
             index,
             log,
