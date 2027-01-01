@@ -2315,7 +2315,8 @@ export class CoreLoneWolf {
         try {
             // C# reads the whole skill and dataLeaf objects; one getMany reads the three values.
             const { cost, mana, modifier } = bot.flash.getMany({
-                cost: `world.actions.active[${skill}].mp`,
+                // `active.1`, not `active[1]`: the host splits paths on dots only.
+                cost: `world.actions.active.${skill}.mp`,
                 mana: "world.myAvatar.dataLeaf.intMP",
                 modifier: "world.myAvatar.dataLeaf.sta.$cmc",
             });
